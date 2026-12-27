@@ -215,7 +215,11 @@ function start(): void {
   // elke start zoekt Chromium toch de woordenlijst, dus wijst het adres ervan nergens heen.
   session.defaultSession.setSpellCheckerDictionaryDownloadURL('http://127.0.0.1:9/')
   session.defaultSession.setSpellCheckerEnabled(false)
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
+  // Alleen de camera mag, voor het scannen van streepjescodes. De microfoon en al het andere niet.
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+    const types = 'mediaTypes' in details ? details.mediaTypes ?? [] : []
+    callback(permission === 'media' && contents === window?.webContents && types.length > 0 && types.every((type) => type === 'video'))
+  })
   nativeTheme.on('updated', () => window?.setTitleBarOverlay(titleBar()))
   createWindow()
   if (!smoke) setTimeout(() => void updates.check(), 5000)

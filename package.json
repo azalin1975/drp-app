@@ -1,7 +1,7 @@
 {
   "name": "drp-app",
   "productName": "DRP",
-  "version": "3.0.0-alpha.6",
+  "version": "3.0.0-alpha.7",
   "description": "Deelnemer & Sponsor Registratie Programma voor Windows 11 en Ubuntu",
   "homepage": "https://github.com/azalin1975/drp-app",
   "author": "Alex van Niel",
@@ -36,7 +36,8 @@
     "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zxing-wasm": "^3.1.9"
   },
   "overrides": {
     "semver@^7": "^7.8.6",

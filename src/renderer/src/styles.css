@@ -74,7 +74,8 @@ input { font: inherit; color: inherit; height: 36px; padding: 0 10px; border: 1p
 
 .page.wide { max-width: 1500px; }
 .toolbar, .filter, .pager, .inline { display: flex; align-items: center; gap: 8px; }
-.filter { margin-bottom: 14px; gap: 16px; }
+.filter { flex-wrap: wrap; margin-bottom: 14px; gap: 8px 16px; }
+.filter .search { min-width: 380px; }
 .pager { justify-content: flex-end; padding-top: 14px; }
 .pager .meta { margin-right: 8px; }
 .back { min-height: 28px; padding: 0 8px 0 4px; margin: -8px 0 4px -4px; background: none; border-color: transparent; color: var(--muted); }
@@ -160,3 +161,13 @@ dialog form > .help { position: absolute; top: 22px; right: 18px; }
 .help-text dt { font-weight: 600; }
 .help-text dd { margin: 0; }
 .help-text .tip { padding: 10px 12px; border-radius: 5px; background: var(--base); }
+
+.scan-dialog[open] { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
+.scan-dialog > .help { position: absolute; top: 22px; right: 18px; }
+.viewfinder { position: relative; display: flex; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 5px; background: #000; }
+.viewfinder video { width: 100%; height: 100%; object-fit: contain; }
+.viewfinder video.mirrored { transform: scaleX(-1); }
+/* Richtkader; de code wordt ook erbuiten gelezen. */
+.viewfinder::after { content: ''; position: absolute; inset: 28% 18%; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 0 0 100vmax #0004; pointer-events: none; }
+.with-scan { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.with-scan .field { width: 100%; }

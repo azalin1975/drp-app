@@ -142,6 +142,7 @@ const topics = {
           <li>Van een naam, woonplaats, UCI-code of transponder is een deel genoeg. Andere nummers en barcodes typ je helemaal.</li>
           <li>Typ meer woorden om preciezer te zoeken: <i>jansen utrecht</i> vindt alleen renners bij wie allebei voorkomen.</li>
           <li>Hoofdletters en accenten maken niet uit: <i>jose</i> vindt ook José.</li>
+          <li>Met <b>Scannen met camera</b> zoek je op de streepjescode van een licentie. Met een barcodescanner klik je eerst in het zoekvak.</li>
           <li>Een procentteken staat voor willekeurige tekens: <i>jan%en</i> vindt Jansen en Janssen.</li>
         </ul>
         <h3>De lijst</h3>
@@ -201,10 +202,36 @@ const topics = {
           ['Woonplaats', 'Komt op de printlijst en in het MyLaps-bestand.'],
           ['District en afdeling', 'Kies uit de lijst of typ een nieuwe naam. Je mag ze leeg laten.']
         ]} />
+        <h3>Het bondslidnummer scannen</h3>
+        <p>Bij een nieuwe deelnemer haalt DRP het bondslidnummer uit de streepjescode van de <b>basislicentie</b>. Klik op <b>Scannen met camera</b>, of klik in het vak Bondslidnummer en gebruik een barcodescanner. Op een wedstrijdlicentie staat het licentienummer in de streepjescode. Daar kan DRP het bondslidnummer niet uit halen.</p>
         <h3>Transponders, licenties en verenigingen</h3>
         <p>Deze onderdelen verschijnen zodra de deelnemer is opgeslagen. Wijzigingen daarin worden meteen bewaard, ook zonder op Opslaan te klikken. Elk onderdeel heeft een eigen vraagteken met uitleg.</p>
         <h3>Een renner zonder bondslidnummer</h3>
         <p>Vul dan zelf een nummer in dat nog niet bestaat. DRP waarschuwt als het al in gebruik is. Kies een nummer dat de KNWU niet gebruikt, anders wordt de renner bij een volgende import overschreven.</p>
+      </>
+    )
+  },
+  scan: {
+    title: 'Streepjescode scannen',
+    body: (
+      <>
+        <p>Met de camera van je laptop of een losse webcam lees je de streepjescode van een licentie. Een aparte barcodescanner is dan niet nodig, maar die kun je ook gewoon blijven gebruiken.</p>
+        <ol>
+          <li>Houd de licentie voor de camera, met de hele streepjescode in beeld.</li>
+          <li>Houd de pas stil. DRP leest de code vanzelf en sluit dit venster.</li>
+        </ol>
+        <h3>De code wordt niet gelezen</h3>
+        <ul>
+          <li>Is het beeld wazig, houd de pas dan wat verder van de camera. Veel webcams zien dichtbij niet scherp.</li>
+          <li>Zorg voor genoeg licht en kantel de pas iets als hij glimt.</li>
+          <li>Zijn er meer camera's, dan kies je onder het beeld een andere. DRP onthoudt je keuze.</li>
+        </ul>
+        <h3>De camera start niet</h3>
+        <ul>
+          <li>Sluit andere programma's die de camera gebruiken, zoals Teams of Zoom.</li>
+          <li>Kijk in Windows bij <b>Instellingen</b>, <b>Privacy en beveiliging</b>, <b>Camera</b> of bureaublad-apps de camera mogen gebruiken.</li>
+        </ul>
+        <p>Het beeld wordt alleen gebruikt om de code te lezen. DRP bewaart of verstuurt het niet, en scannen werkt ook zonder internet.</p>
       </>
     )
   },
@@ -394,6 +421,8 @@ const topics = {
           <li>Controleer de naam, de categorie en het rugnummer.</li>
           <li>Druk op Enter. Je kunt meteen de volgende renner scannen.</li>
         </ol>
+        <h3>Met de camera</h3>
+        <p>Klik op <b>Scannen met camera</b> en houd de licentie voor de camera. Daarna gaat het net zo als met een barcodescanner.</p>
         <h3>Zonder scanner</h3>
         <p>Typ een naam, woonplaats, nummer of transponder en klik op de goede renner. Is er maar één gevonden, dan kun je ook op Enter drukken. De lijst toont hooguit 20 renners. Staat de goede er niet bij, typ dan iets meer.</p>
         <h3>De velden</h3>

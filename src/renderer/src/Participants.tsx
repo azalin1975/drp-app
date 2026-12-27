@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, FileUp, Plus, Search } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { ImportPreview, LastImport, ParticipantRow, ParticipantSort } from '../../shared/types'
 import { ParticipantEditor } from './ParticipantEditor'
+import { ScanButton } from './Scanner'
 import { Empty, ErrorBar, errorText, FormDialog, fullName, Notice, Page, useDelayed } from './ui'
 
 const limit = 50
@@ -76,6 +77,7 @@ export function Participants() {
             }}
           />
         </label>
+        <ScanButton onCode={(code) => { setText(code); setOffset(0) }} />
         {last && <span className="meta">Laatste import: {last.filename}, {moment.format(new Date(`${last.imported.replace(' ', 'T')}Z`))}</span>}
       </div>
       {result && total === 0 && (
