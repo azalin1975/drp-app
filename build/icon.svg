@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Kalender -->
+  <rect x="50" y="112" width="924" height="874" rx="132" fill="#fffdf6"/>
+  <path d="M50 330V244A132 132 0 0 1 182 112H842A132 132 0 0 1 974 244V330Z" fill="#12936c"/>
+  <path d="M86 236A112 112 0 0 1 192 148H832A112 112 0 0 1 938 236" stroke="#4fc79f" stroke-width="22"/>
+  <g fill="#dbe8e1">
+    <rect x="126" y="384" width="124" height="104" rx="26" fill="#ffc93c"/>
+    <rect x="288" y="384" width="124" height="104" rx="26"/>
+    <rect x="450" y="384" width="124" height="104" rx="26"/>
+    <rect x="612" y="384" width="124" height="104" rx="26"/>
+    <rect x="774" y="384" width="124" height="104" rx="26"/>
+  </g>
+  <path d="M50 330H974" stroke="#14231d" stroke-width="32"/>
+  <rect x="50" y="112" width="924" height="874" rx="132" stroke="#14231d" stroke-width="40"/>
+  <g fill="#fffdf6" stroke="#14231d" stroke-width="32">
+    <rect x="244" y="28" width="84" height="196" rx="42"/>
+    <rect x="696" y="28" width="84" height="196" rx="42"/>
+  </g>
+
+  <!-- Wielen -->
+  <g id="wiel">
+    <circle cx="270" cy="762" r="162" fill="#fffdf6" stroke="#14231d" stroke-width="46"/>
+    <circle cx="270" cy="762" r="128" stroke="#9fb8ae" stroke-width="18"/>
+    <path d="M270 642V882M166 702L374 822M166 822L374 702" stroke="#9fb8ae" stroke-width="12"/>
+    <path d="M156 690A134 134 0 0 1 214 640" stroke="#fffdf6" stroke-width="14" transform="translate(-19 -20)"/>
+  </g>
+  <use href="#wiel" x="484"/>
+
+  <!-- Frame: eerst de omlijning, dan de kleur -->
+  <g stroke-width="60" stroke="#14231d">
+    <path d="M412 560L384 470"/>
+    <path d="M270 762L418 570M270 762L478 776L412 556L668 540M478 776L690 610M654 500L690 610Q704 700 754 762"/>
+    <path d="M654 500L730 470Q826 452 822 528Q816 596 744 590"/>
+  </g>
+  <path d="M412 560L384 470" stroke="#c9d6d0" stroke-width="26"/>
+  <path d="M690 610Q704 700 754 762" stroke="#fffdf6" stroke-width="28"/>
+  <path d="M270 762L418 570M270 762L478 776L412 556L668 540M478 776L690 610M660 520L690 610" stroke="#f4512c" stroke-width="30"/>
+  <path d="M440 548L640 535M520 730L660 621" stroke="#ff9a76" stroke-width="9"/>
+  <path d="M654 500L730 470Q826 452 822 528Q816 596 744 590" stroke="#ffc93c" stroke-width="28"/>
+
+  <!-- Zadel -->
+  <path d="M296 436Q290 408 330 414Q400 426 470 424Q500 428 484 450Q440 462 400 480Q310 492 296 436Z" fill="#14231d" stroke="#14231d" stroke-width="22"/>
+  <path d="M322 432Q390 444 452 440" stroke="#6b8279" stroke-width="12"/>
+
+  <!-- Crank en naven -->
+  <circle cx="478" cy="776" r="54" fill="#ffc93c" stroke="#14231d" stroke-width="22"/>
+  <path d="M478 776L534 868M502 872H570" stroke="#14231d" stroke-width="30"/>
+  <circle cx="478" cy="776" r="14" fill="#14231d"/>
+  <g fill="#ffc93c" stroke="#14231d" stroke-width="16">
+    <circle cx="270" cy="762" r="25"/>
+    <circle cx="754" cy="762" r="25"/>
+  </g>
+</svg>

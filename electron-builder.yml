@@ -6,8 +6,10 @@ directories: { output: dist, buildResources: build }
 files: [out/**, package.json]
 electronLanguages: [nl, en-US]
 win:
+  icon: build/icon.ico
   target: [{ target: nsis, arch: [x64] }]
 linux:
+  icon: build/icons
   target: [{ target: deb, arch: [x64] }]
   executableName: drp
   category: Office
