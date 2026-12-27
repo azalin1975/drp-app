@@ -18,10 +18,11 @@ Nodig: Node.js 24.
     npm run typecheck
     npm run build && node test/app.e2e.mjs
 
-GitHub Actions bouwt en test de installatie voor Windows (`.exe`) en Ubuntu (`.deb`). Een tag zoals `v3.0.0` (gelijk aan de versie in
-`package.json`) maakt een concept-release. De app biedt een update pas aan als die release is gepubliceerd.
+GitHub Actions bouwt en test de installatie voor Windows (`.exe`) en Ubuntu (`.deb`).
 
-De workflow `Bijwerken testen` installeert daarna een oudere versie en laat die zichzelf bijwerken.
+Een versie uitbrengen: verhoog de versie in `package.json`, zet die op `main` en kies op GitHub bij Actions,
+"Bouwen en testen", voor "Run workflow". GitHub bouwt en test dan opnieuw, publiceert de release en laat een oudere
+versie zichzelf bijwerken als controle.
 
 ## Installeren op Ubuntu
 

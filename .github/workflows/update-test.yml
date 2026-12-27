@@ -1,8 +1,7 @@
 # Installeert een oudere versie en laat die zich bijwerken naar de nieuwste gepubliceerde release.
 name: Bijwerken testen
 on:
-  release:
-    types: [published]
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

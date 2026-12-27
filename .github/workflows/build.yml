@@ -2,8 +2,9 @@ name: Bouwen en testen
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
+  # De knop "Run workflow" op GitHub: bouwt, test en publiceert de versie uit package.json.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -60,16 +61,28 @@ jobs:
             !dist/builder-*
           if-no-files-found: error
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: Release publiceren
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { pattern: DRP-Setup-*, path: dist, merge-multiple: true }
-      - name: Concept-release maken
+      - name: Publiceren
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           ls -l dist
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft ${{ contains(github.ref_name, '-') && '--prerelease' || '' }} --title "DRP ${GITHUB_REF_NAME#v}" --notes "Windows 11: DRP-Setup .exe. Ubuntu 26.04: DRP-Setup .deb." dist/*
+          version=$(jq -r .version package.json)
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "::error::Versie $version is al uitgebracht. Verhoog eerst de versie in package.json."; exit 1
+          fi
+          case "$version" in *-*) soort=--prerelease ;; *) soort=--latest ;; esac
+          gh release create "v$version" --target "$GITHUB_SHA" $soort --title "DRP $version" \
+            --notes "Windows 11: het bestand dat eindigt op .exe. Ubuntu 26.04: het bestand dat eindigt op .deb." dist/*
+  update:
+    name: Bijwerken testen
+    needs: release
+    uses: ./.github/workflows/update-test.yml

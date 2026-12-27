@@ -20,7 +20,15 @@ const old = await launch()
 console.log('Geïnstalleerd:', old.info.version)
 await old.page.evaluate(() => window.drp.call('competitions.save', { name: 'Blijft bewaard', eventdate: '2027-01-10', contributionLimit: 0 }))
 await old.page.getByRole('button', { name: 'Over DRP' }).click()
-await old.page.getByRole('button', { name: 'Downloaden' }).click()
+const download = old.page.getByRole('button', { name: 'Downloaden' })
+// Een nieuwe release is niet altijd meteen overal op GitHub zichtbaar.
+for (let i = 0; !(await download.isVisible()); i++) {
+  assert.ok(i < 20, `Geen update gevonden: ${await old.page.getByRole('status').allTextContents()}`)
+  await sleep(6000)
+  const check = old.page.getByRole('button', { name: 'Nu controleren' })
+  if (await check.isVisible() && await check.isEnabled()) await check.click()
+}
+await download.click()
 const found = await old.page.getByText(/^Versie .* staat klaar om te installeren/).textContent()
 const target = found.split(' ')[1]
 console.log('Gedownload:', target)
