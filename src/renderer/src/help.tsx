@@ -202,8 +202,8 @@ const topics = {
           ['Woonplaats', 'Komt op de printlijst en in het MyLaps-bestand.'],
           ['District en afdeling', 'Kies uit de lijst of typ een nieuwe naam. Je mag ze leeg laten.']
         ]} />
-        <h3>Het bondslidnummer scannen</h3>
-        <p>Bij een nieuwe deelnemer haalt DRP het bondslidnummer uit de streepjescode van de <b>basislicentie</b>. Klik op <b>Scannen met camera</b>, of klik in het vak Bondslidnummer en gebruik een barcodescanner. Op een wedstrijdlicentie staat het licentienummer in de streepjescode. Daar kan DRP het bondslidnummer niet uit halen.</p>
+        <h3>De licentie scannen</h3>
+        <p>Bij een nieuwe deelnemer kun je de streepjescode van de licentie meteen meenemen. Klik op <b>Scannen met camera</b>, of klik in het vak <b>Barcode van de licentie</b> en gebruik een barcodescanner. Daarna vind je de renner terug door dezelfde pas te scannen. DRP bewaart de code als basislicentie; bij <b>Licenties</b> kun je dat later aanpassen. Het bondslidnummer typ je zelf.</p>
         <h3>Transponders, licenties en verenigingen</h3>
         <p>Deze onderdelen verschijnen zodra de deelnemer is opgeslagen. Wijzigingen daarin worden meteen bewaard, ook zonder op Opslaan te klikken. Elk onderdeel heeft een eigen vraagteken met uitleg.</p>
         <h3>Een renner zonder bondslidnummer</h3>
@@ -215,15 +215,16 @@ const topics = {
     title: 'Streepjescode scannen',
     body: (
       <>
-        <p>Met de camera van je laptop of een losse webcam lees je de streepjescode van een licentie. Een aparte barcodescanner is dan niet nodig, maar die kun je ook gewoon blijven gebruiken.</p>
+        <p>Met de camera van je laptop of een losse webcam lees je de streepjescode van een licentie. Alle gangbare streepjescodes werken, en ook QR-codes. Een aparte barcodescanner is dan niet nodig, maar die kun je ook gewoon blijven gebruiken.</p>
         <ol>
-          <li>Houd de licentie voor de camera, met de hele streepjescode in beeld.</li>
+          <li>Houd de licentie voor de camera, met de hele code groot in beeld.</li>
           <li>DRP leest de code vanzelf en sluit dit venster. De pas mag een beetje bewegen, scheef staan of ondersteboven zijn.</li>
         </ol>
         <h3>De code wordt niet gelezen</h3>
         <ul>
           <li>Houd de pas zo dat de streepjescode ongeveer het witte kader vult. Is het beeld dan erg wazig, ga dan iets verder van de camera.</li>
-          <li>Zorg voor genoeg licht en kantel de pas iets als hij glimt.</li>
+          <li>Zorg voor genoeg licht en kantel de pas iets als hij glimt. Is het erg donker, dan maakt DRP het scherm wit om bij te lichten.</li>
+          <li>Een kleine code lukt beter dichterbij. DRP zegt het als de code te klein in beeld is.</li>
           <li>Zijn er meer camera's, dan kies je onder het beeld een andere. DRP onthoudt je keuze.</li>
         </ul>
         <h3>De camera start niet</h3>
@@ -434,7 +435,7 @@ const topics = {
           ['Kruisje', 'Verkeerde renner? Hiermee zoek je opnieuw.']
         ]} />
         <h3>De renner is niet te vinden</h3>
-        <p>Klik op <b>Nieuwe deelnemer maken</b>, vul de gegevens in en klik op Opslaan. Ga daarna links bovenaan terug naar de wedstrijd. De renner staat dan klaar om in te schrijven.</p>
+        <p>Klik op <b>Nieuwe deelnemer maken</b>. Had je een pas gescand, dan staat die code al ingevuld. Vul de rest in en klik op Opslaan. Ga daarna links bovenaan terug naar de wedstrijd. De renner staat dan klaar om in te schrijven.</p>
         <h3>DRP weigert de inschrijving</h3>
         <p>De renner staat dan al in deze categorie, of het rugnummer is al bezet. In een ándere categorie van dezelfde wedstrijd mag een renner wel ook starten.</p>
       </>

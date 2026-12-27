@@ -1,9 +1,12 @@
 /**
- * Leest de streepjescode van een licentie uit een bewogen of onscherp beeld.
+ * Leest een streepjescode van dertien cijfers (EAN-13) uit een bewogen of onscherp beeld.
  *
  * Een gewone lezer zoekt de randen van de streepjes, en die zijn er in zo'n beeld niet meer. Hier gaat het andersom: van
- * elke mogelijke code is te berekenen hoe hij er onscherp uit zou zien, en de code die het best past wint. Dat lukt alleen
- * doordat veel al vaststaat: de code is een EAN-13, begint met een jaartal (20..) en eindigt met een controlecijfer.
+ * elke mogelijke code is te berekenen hoe hij er onscherp uit zou zien, en de code die het best past wint. Het laatste
+ * cijfer is een controlecijfer, dus de meeste vergissingen vallen af.
+ *
+ * Voor andere soorten codes zoekt dit bestand de streepjes op en maakt het de lijn weer scherp, zodat de gewone lezer hem kan
+ * lezen (zie decode.ts).
  */
 export interface BlurredRead {
   text: string
@@ -14,7 +17,7 @@ export interface BlurredRead {
 }
 
 /** Zeker genoeg om over te nemen. In de proeven (test/beelden.mjs) haalt een verkeerde code dit niet. */
-export const isLikely = (read: BlurredRead) => read.fit > 0.9 && read.margin > 30
+export const isLikely = (read: BlurredRead) => read.fit > 0.85 && read.margin > 45
 /** Zo zeker dat één beeld genoeg is. */
 export const isCertain = (read: BlurredRead) => read.fit > 0.93 && read.margin > 100
 
@@ -23,12 +26,19 @@ const bitsOf = (text: string) => [...text].map(Number)
 const right = odd.map((p) => bitsOf(p).map((b) => 1 - b))
 const left = odd.map(bitsOf)
 const even = right.map((p) => [...p].reverse())
-// Het eerste cijfer staat niet in streepjes, maar in de afwisseling van de zes cijfers links. Bij een 2 is dat deze.
-const patterns = [left, left, even, even, left, even, right, right, right, right, right, right]
+type Kind = 'L' | 'G' | 'R' | 'LG'
+const shapes: Record<Kind, number[][]> = { L: left, G: even, R: right, LG: [...left, ...even] }
+// Het eerste cijfer staat niet in streepjes, maar in de afwisseling van de zes cijfers links.
+const words = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL']
+interface Layout { kinds: Kind[]; first: number }
+const ending: Kind[] = ['R', 'R', 'R', 'R', 'R', 'R']
+const layouts: Layout[] = words.map((word, first) => ({ kinds: [...([...word] as Kind[]), ...ending], first }))
+/** Om de plaats te vinden, als het eerste cijfer nog niet bekend is. */
+const openLayout: Layout = { kinds: ['L', 'LG', 'LG', 'LG', 'LG', 'LG', ...ending], first: 0 }
+
 const starts = [3, 10, 17, 24, 31, 38, 50, 57, 64, 71, 78, 85]
 const guards = [0, 2, 46, 48, 92, 94]
 const weights = [3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1]
-const allowed = (k: number, digit: number) => (k === 0 ? digit === 0 : k === 1 ? digit >= 1 && digit <= 3 : true)
 
 // Alles is gerekend in streepjes (de code is er 95 breed), met twee metingen per streepje en vier streepjes wit eromheen.
 const quiet = 4
@@ -37,8 +47,10 @@ const reach = 3.5
 const indexOf = (position: number) => (position + quiet) * 2
 
 interface Blur {
-  /** Bijdrage van elk cijfer op elke plaats: [plaats][cijfer], vanaf vier streepjes vóór het cijfer. */
-  digits: Float32Array[][]
+  /** Hoe donker elk cijfer zijn omgeving maakt, vanaf vier streepjes vóór het cijfer. */
+  digits: Record<Kind, Float32Array[]>
+  /** Per paar soorten: hoeveel twee cijfers naast elkaar in elkaar overlopen, gewoon en over het midden heen. */
+  overlap: (previous: Kind, current: Kind, across: boolean) => Float32Array
   fixed: Float32Array
 }
 
@@ -67,65 +79,86 @@ const blurs: Blur[] = [[0.35, 0], [0.55, 0], [0.75, 0], [0.95, 0], [1.15, 0], [0
   const table = Array.from({ length: 4 * 16 + 1 }, (_, i) => dark((i - 32) / 4))
   const at = (t: number) => table[Math.round(t * 4) + 32] ?? 0
   const fixed = Float32Array.from({ length: samples }, (_, i) => guards.reduce((sum, g) => sum + at(i / 2 - quiet - g - 0.5), 0))
-  const digits = patterns.map((set) => set.map((bits) => Float32Array.from({ length: 31 }, (_, i) => bits.reduce((sum, bit, j) => sum + (bit ? at(i / 2 - 4 - j - 0.5) : 0), 0))))
-  return { digits, fixed }
+  const draw = (bits: number[]) => Float32Array.from({ length: 31 }, (_, i) => bits.reduce((sum, bit, j) => sum + (bit ? at(i / 2 - 4 - j - 0.5) : 0), 0))
+  const digits = { L: shapes.L.map(draw), G: shapes.G.map(draw), R: shapes.R.map(draw), LG: shapes.LG.map(draw) }
+  const known = new Map<string, Float32Array>()
+  const overlap = (previous: Kind, current: Kind, across: boolean) => {
+    const key = `${previous} ${current} ${across}`
+    let table = known.get(key)
+    if (!table) {
+      const [size, shift] = across ? [24, -9] : [14, 1]
+      table = Float32Array.from({ length: digits[previous].length * digits[current].length }, (_, n) => {
+        const before = digits[previous][Math.floor(n / digits[current].length)]
+        const own = digits[current][n % digits[current].length]
+        let sum = 0
+        for (let i = 0; i < size; i++) sum += (before[15 + i] ?? 0) * (own[shift + i] ?? 0)
+        return 2 * sum
+      })
+      known.set(key, table)
+    }
+    return table
+  }
+  return { digits, fixed, overlap }
 })
 
 const inf = 1e30
 
+interface Solution { cost: number; second: number; digits: number[]; layout: Layout }
+
+const slots = 20
+const rest = new Float32Array(samples)
+const costP = new Float64Array(slots)
+const costD = new Float64Array(slots)
+
 /** Zoekt de cijfers die samen het best passen. `strict` telt het controlecijfer mee en geeft ook de op een na beste. */
-function solve(line: Float32Array, blur: Blur, strict: boolean): { cost: number; second: number; digits: number[] } {
-  const rest = new Float32Array(samples)
+function solve(line: Float32Array, blur: Blur, layout: Layout, strict: boolean): Solution {
   for (let i = 0; i < samples; i++) rest[i] = line[i] - blur.fixed[i]
   const middle = (k: number) => indexOf(starts[k] + 3.5)
-  const states = strict ? 10 : 1
-  let best = new Float32Array(10 * states).fill(inf)
-  let other = new Float32Array(10 * states).fill(inf)
-  const from: Int16Array[] = []
-  for (let d = 0; d < 10; d++) {
-    if (!allowed(0, d)) continue
-    let cost = 0
-    const own = blur.digits[0][d]
-    const base = indexOf(starts[0]) - 8
-    for (let i = 0; i < middle(0); i++) {
-      const own_ = i >= base ? own[i - base] : 0
-      cost += (rest[i] - own_) ** 2
+  // De fout van een cijfer op een stuk van de lijn, los van zijn buur. Wat de buren samen doen staat in `overlap`.
+  const alone = (out: Float64Array, set: Float32Array[], base: number, begin: number, stop: number) => {
+    for (let d = 0; d < set.length; d++) {
+      const own = set[d]
+      let sum = 0
+      for (let i = Math.max(begin, base); i < Math.min(stop, base + 31); i++) {
+        const v = own[i - base]
+        sum += v * (v - 2 * rest[i])
+      }
+      out[d] = sum
     }
-    // Vooraan staat de 2, die telt één keer mee in het controlecijfer.
-    best[d * states + (strict ? (2 + d * weights[0]) % 10 : 0)] = cost
   }
-  const prior = new Float32Array(40)
+  const baseOf = (k: number) => indexOf(starts[k]) - 8
+  let nothing = 0
+  for (let i = 0; i < samples; i++) nothing += rest[i] * rest[i]
+  const states = strict ? 10 : 1
+  let best = new Float64Array(slots * states).fill(inf)
+  let other = new Float64Array(slots * states).fill(inf)
+  const from: Int16Array[] = []
+  const opening = blur.digits[layout.kinds[0]]
+  alone(costD, opening, baseOf(0), 0, middle(0))
+  // Het eerste cijfer telt één keer mee in het controlecijfer.
+  for (let d = 0; d < opening.length; d++) best[d * states + (strict ? (layout.first + d * weights[0]) % 10 : 0)] = nothing + costD[d]
   for (let k = 1; k < 12; k++) {
-    const next = new Float32Array(10 * states).fill(inf)
-    const nextOther = new Float32Array(10 * states).fill(inf)
-    const back = new Int16Array(10 * states)
-    const begin = middle(k - 1)
-    const size = middle(k) - begin
-    const baseP = begin - (indexOf(starts[k - 1]) - 8)
-    const baseN = begin - (indexOf(starts[k]) - 8)
-    for (let p = 0; p < 10; p++) {
-      if (!allowed(k - 1, p)) continue
-      const before = blur.digits[k - 1][p]
-      for (let i = 0; i < size; i++) prior[i] = rest[begin + i] - (before[baseP + i] ?? 0)
-      for (let d = 0; d < 10; d++) {
-        if (!allowed(k, d)) continue
-        const own = blur.digits[k][d]
-        let cost = 0
-        for (let i = 0; i < size; i++) {
-          const e = baseN + i >= 0 ? prior[i] - own[baseN + i] : prior[i]
-          cost += e * e
-        }
-        for (let c = 0; c < states; c++) {
-          const s = p * states + c
-          if (best[s] >= inf) continue
+    const next = new Float64Array(slots * states).fill(inf)
+    const nextOther = new Float64Array(slots * states).fill(inf)
+    const back = new Int16Array(slots * states)
+    const previous = blur.digits[layout.kinds[k - 1]]
+    const current = blur.digits[layout.kinds[k]]
+    alone(costP, previous, baseOf(k - 1), middle(k - 1), middle(k))
+    alone(costD, current, baseOf(k), middle(k - 1), middle(k))
+    const overlap = blur.overlap(layout.kinds[k - 1], layout.kinds[k], k === 6)
+    for (let p = 0; p < previous.length; p++) {
+      for (let c = 0; c < states; c++) {
+        const s = p * states + c
+        if (best[s] >= inf) continue
+        for (let d = 0; d < current.length; d++) {
+          const cost = costP[p] + costD[d] + overlap[p * current.length + d]
           const t = d * states + (strict ? (c + d * weights[k]) % 10 : 0)
           const total = best[s] + cost
           if (total < next[t]) {
             nextOther[t] = Math.min(next[t], other[s] + cost)
             next[t] = total
             back[t] = s
-          } else nextOther[t] = Math.min(nextOther[t], total)
-          nextOther[t] = Math.min(nextOther[t], other[s] + cost)
+          } else nextOther[t] = Math.min(nextOther[t], total, other[s] + cost)
         }
       }
     }
@@ -133,14 +166,12 @@ function solve(line: Float32Array, blur: Blur, strict: boolean): { cost: number;
     best = next
     other = nextOther
   }
+  alone(costD, blur.digits.R, baseOf(11), middle(11), samples)
   let end = -1
   let cost = inf
   let second = inf
   for (let d = 0; d < 10; d++) {
-    const own = blur.digits[11][d]
-    const base = indexOf(starts[11]) - 8
-    let tail = 0
-    for (let i = middle(11); i < samples; i++) tail += (rest[i] - (own[i - base] ?? 0)) ** 2
+    const tail = costD[d]
     const s = d * states
     if (best[s] + tail < cost) {
       second = cost
@@ -154,14 +185,20 @@ function solve(line: Float32Array, blur: Blur, strict: boolean): { cost: number;
     digits[k] = Math.floor(s / states)
     if (k) s = from[k - 1][s]
   }
-  return { cost, second, digits }
+  return { cost, second, digits, layout }
 }
 
-function model(digits: number[], blur: Blur): Float32Array {
+/** De beste van alle mogelijke eerste cijfers. */
+function solveAll(line: Float32Array, blur: Blur): Solution {
+  const [best, next] = layouts.map((layout) => solve(line, blur, layout, true)).sort((a, b) => a.cost - b.cost)
+  return { ...best, second: Math.min(best.second, next.cost) }
+}
+
+function model({ digits, layout }: Solution, blur: Blur): Float32Array {
   const out = Float32Array.from(blur.fixed)
   digits.forEach((d, k) => {
     const base = indexOf(starts[k]) - 8
-    const own = blur.digits[k][d]
+    const own = blur.digits[layout.kinds[k]][d]
     for (let i = 0; i < own.length; i++) if (base + i >= 0 && base + i < samples) out[base + i] += own[i]
   })
   return out
@@ -235,7 +272,7 @@ function readLine(line: Float32Array, begin: number, end: number): BlurredRead |
   const guesses: { line: Float32Array; place: Place; cost: number }[] = []
   const guess = (from: Float32Array, place: Place) => {
     const raw = sample(from, place)
-    guesses.push({ line: from, place, cost: solve(normalize(raw, firstLevels(raw)), blurs[2], false).cost })
+    guesses.push({ line: from, place, cost: solve(normalize(raw, firstLevels(raw)), blurs[2], openLayout, false).cost })
   }
   for (const d of directions) {
     for (let a = -2.25; a <= 2.25; a += 0.75) for (let b = -2.25; b <= 2.25; b += 0.75) guess(d.line, [d.begin + a * step, d.end + b * step, 0])
@@ -246,11 +283,11 @@ function readLine(line: Float32Array, begin: number, end: number): BlurredRead |
   let winner: { line: Float32Array; place: Place; blur: Blur; levels: Levels; cost: number } | null = null
   for (const guess of guesses.slice(0, 2)) {
     const start = sample(guess.line, guess.place)
-    const ranked = blurs.map((blur) => ({ blur, cost: solve(normalize(start, firstLevels(start)), blur, false).cost })).sort((a, b) => a.cost - b.cost)
+    const ranked = blurs.map((blur) => ({ blur, cost: solve(normalize(start, firstLevels(start)), blur, openLayout, false).cost })).sort((a, b) => a.cost - b.cost)
     for (const { blur } of ranked.slice(0, 3)) {
       let place = guess.place
       let levels = firstLevels(start)
-      const evaluate = (p: Place) => solve(normalize(sample(guess.line, p), levels), blur, false)
+      const evaluate = (p: Place) => solve(normalize(sample(guess.line, p), levels), blur, openLayout, false)
       let current = evaluate(place)
       for (let shift = 0.5; shift > 0.1; shift /= 2) {
         for (let i = 0; i < 3; i++) {
@@ -266,7 +303,7 @@ function readLine(line: Float32Array, begin: number, end: number): BlurredRead |
             }
           }
         }
-        const fitted = fitLevels(sample(guess.line, place), model(current.digits, blur))
+        const fitted = fitLevels(sample(guess.line, place), model(current, blur))
         if (fitted.contrast > 0) {
           levels = fitted
           current = evaluate(place)
@@ -277,14 +314,13 @@ function readLine(line: Float32Array, begin: number, end: number): BlurredRead |
   }
   if (!winner) return null
   const raw = sample(winner.line, winner.place)
-  const { cost, second, digits } = solve(normalize(raw, winner.levels), winner.blur, true)
-  if (digits.length !== 12) return null
-  const { fit, contrast } = fitLevels(raw, model(digits, winner.blur))
+  const found = solveAll(normalize(raw, winner.levels), winner.blur)
+  const { fit, contrast } = fitLevels(raw, model(found, winner.blur))
   if (contrast < 3) return null
-  return { text: `2${digits.join('')}`, fit, margin: (samples * (second - cost)) / Math.max(cost, 0.05) }
+  return { text: `${found.layout.first}${found.digits.join('')}`, fit, margin: (samples * (found.second - found.cost)) / Math.max(found.cost, 0.05) }
 }
 
-const block = 24
+const block = 16
 
 interface Area { score: number; x: number; y: number; angle: number; reach: number; tall: number }
 
@@ -333,10 +369,10 @@ function findAreas(grey: Uint8Array, width: number, height: number): Area[] {
   }
   const areas: Area[] = []
   const used = new Uint8Array(columns * rows)
-  for (let tries = 0; tries < 16 && areas.length < 3; tries++) {
+  for (let tries = 0; tries < 48 && areas.length < 24; tries++) {
     let top = -1
     for (let n = 0; n < score.length; n++) if (!used[n] && (top < 0 || score[n] > score[top])) top = n
-    if (top < 0 || score[top] < 4000) break
+    if (top < 0 || score[top] < 1500) break
     const members = [top]
     used[top] = 1
     let [a, b, d] = [0, 0, 0]
@@ -352,7 +388,7 @@ function findAreas(grey: Uint8Array, width: number, height: number): Area[] {
         members.push(m)
       }
     }
-    if (members.length < 6) continue
+    if (members.length < 5) continue
     const direction = Math.atan2(2 * d, a - b) / 2
     const [cos, sin] = [Math.cos(direction), Math.sin(direction)]
     let [u0, u1, v0, v1] = [inf, -inf, inf, -inf]
@@ -395,22 +431,24 @@ function findAllAreas(grey: Uint8Array, width: number, height: number): Area[] {
     const same = all.some((a) => Math.hypot(a.x - area.x, a.y - area.y) < 40 && Math.abs(a.reach - area.reach) < 60)
     if (!same) all.push(area)
   }
-  return all.slice(0, 4)
+  return all
 }
 
+/** Hoe ver boven en onder het midden er gemeten wordt. */
+const size = (area: Area) => Math.max(4, Math.min(60, area.tall * 0.6))
+
 /** Middelt het beeld langs de streepjes tot één lijn. Dat haalt ook de ruis eruit. */
-function profile(grey: Uint8Array, width: number, height: number, area: Area, angle: number, half: number): Float32Array {
+function profile(grey: Uint8Array, width: number, height: number, area: Area, angle: number, half: number, rows = 33, from = -1, to = 1): Float32Array {
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
-  const size = Math.round(half * 2)
-  const out = new Float32Array(size)
-  const tall = Math.max(4, Math.min(60, area.tall * 0.6))
-  const rows = 17
-  for (let i = 0; i < size; i++) {
+  const length = Math.round(half * 2)
+  const out = new Float32Array(length)
+  const tall = size(area)
+  for (let i = 0; i < length; i++) {
     const u = i - half
     let sum = 0
     let count = 0
     for (let r = 0; r < rows; r++) {
-      const v = tall * ((2 * r) / (rows - 1) - 1)
+      const v = tall * (from + ((to - from) * r) / (rows - 1))
       const x = area.x + u * cos - v * sin
       const y = area.y + u * sin + v * cos
       const [x0, y0] = [Math.floor(x), Math.floor(y)]
@@ -423,6 +461,44 @@ function profile(grey: Uint8Array, width: number, height: number, area: Area, an
     out[i] = count ? sum / count : i ? out[i - 1] : 0
   }
   return out
+}
+
+/**
+ * Hoeveel een plek op een streepjescode lijkt: onder elkaar steeds dezelfde lijn, met veel wisselingen. Tekst heeft dat niet.
+ * Verspringt de lijn van boven naar onder, dan klopt de richting nog niet helemaal; die komt bijgesteld terug.
+ */
+function inspect(grey: Uint8Array, width: number, height: number, area: Area): { score: number; angle: number } {
+  const at = (from: number, to: number, angle: number) => {
+    const line = profile(grey, width, height, area, angle, area.reach, 5, from, to)
+    // Alleen de verschillen langs de lijn tellen, zodat een schaduw niet uitmaakt.
+    return line.map((v, i) => (i < 3 ? 0 : v - line[i - 3]))
+  }
+  const compare = (a: Float32Array, b: Float32Array, shift: number) => {
+    let [same, power] = [0, 1e-6]
+    for (let i = Math.max(0, -shift); i < Math.min(a.length, a.length - shift); i++) {
+      same += a[i] * b[i + shift]
+      power += (a[i] ** 2 + b[i + shift] ** 2) / 2
+    }
+    return same / power
+  }
+  const middle = at(-0.12, 0.12, area.angle)
+  const typical = Math.sqrt(middle.reduce((sum, v) => sum + v * v, 0) / middle.length)
+  let turns = 0
+  let sign = 0
+  for (const v of middle) {
+    if (Math.abs(v) < typical * 0.35 || Math.sign(v) === sign) continue
+    sign = Math.sign(v)
+    turns++
+  }
+  if (turns < 14) return { score: 0, angle: area.angle }
+  const [above, below] = [at(-0.62, -0.38, area.angle), at(0.38, 0.62, area.angle)]
+  const most = Math.max(2, Math.ceil(size(area) * 0.12))
+  let best = { score: 0, shift: 0 }
+  for (let shift = -most; shift <= most; shift++) {
+    const score = (compare(above, middle, shift) + compare(middle, below, shift)) / 2
+    if (score > best.score) best = { score, shift }
+  }
+  return { score: best.score * Math.min(1, turns / 30), angle: area.angle - Math.atan(best.shift / (size(area) * 0.5)) }
 }
 
 /** Begin en einde van de streepjes: daarbuiten blijft het een stuk lang wit. */
@@ -442,28 +518,98 @@ function findEnds(line: Float32Array, center: number, reachable: number): [numbe
     return last
   }
   const [begin, end] = [walk(-1), walk(1)]
-  return begin >= 0 && end - begin > 110 ? [begin, end + 1] : null
+  return begin >= 0 && end - begin > 80 ? [begin, end + 1] : null
 }
 
-export function readBlurred(image: { data: Uint8ClampedArray; width: number; height: number }): BlurredRead | null {
+export interface Strip {
+  line: Float32Array
+  begin: number
+  end: number
+  /** Hoeveel het op een streepjescode lijkt, van 0 tot 1. */
+  score: number
+}
+
+/** Zoekt de plekken met streepjes en geeft van elk één gemiddelde lijn, de meest waarschijnlijke eerst. */
+export function findStrips(image: { data: Uint8ClampedArray; width: number; height: number }): Strip[] {
   const { data, width, height } = image
   const grey = new Uint8Array(width * height)
   for (let i = 0, n = 0; n < grey.length; i += 4, n++) grey[n] = (data[i] * 77 + data[i + 1] * 151 + data[i + 2] * 28) >> 8
-  let best: BlurredRead | null = null
-  for (const area of findAllAreas(grey, width, height)) {
+  const areas = findAllAreas(grey, width, height)
+    .map((area) => ({ ...area, ...inspect(grey, width, height, area) }))
+    .filter((area) => area.score > 0.25)
+    .sort((a, b) => b.score - a.score)
+  const strips: Strip[] = []
+  for (const area of areas.slice(0, 2)) {
     const half = area.reach * 1.8 + 60
     // De richting fijn bijstellen: bij de goede hoek zijn de verschillen in de lijn het grootst.
-    let line: Float32Array | null = null
+    let line: Float32Array = new Float32Array(0)
     let sharpest = -1
-    for (let turn = -3; turn <= 3; turn++) {
-      const tried = profile(grey, width, height, area, area.angle + (turn * Math.PI) / 240, half)
+    for (const turn of [0, -1, 1]) {
+      const tried = profile(grey, width, height, area, area.angle + (turn * Math.PI) / 360, half)
       let energy = 0
       for (let i = 2; i < tried.length; i++) energy += (tried[i] - tried[i - 2]) ** 2
       if (energy > sharpest) [sharpest, line] = [energy, tried]
     }
-    const ends = findEnds(line!, half, area.reach)
-    if (!ends) continue
-    const read = readLine(line!, ...ends)
+    const ends = findEnds(line, half, area.reach)
+    if (ends) strips.push({ line, begin: ends[0], end: ends[1], score: area.score })
+  }
+  return strips
+}
+
+const stretch = 3
+const height = 24
+
+/**
+ * Maakt de lijn weer scherp en tekent hem als een schone streepjescode, voor een gewone lezer. Bij elke geschatte onscherpte
+ * (in beeldpunten) zoekt het stap voor stap naar zwarte en witte streepjes die er onscherp net zo uit zouden zien.
+ */
+export function sharpen({ line, begin, end }: Strip, blur: number): { data: Uint8ClampedArray<ArrayBuffer>; width: number; height: number } {
+  const margin = Math.round((end - begin) * 0.08) + 4
+  const start = begin - margin
+  const count = (end - begin + 2 * margin) * stretch
+  const wanted = new Float32Array(count)
+  for (let i = 0; i < count; i++) {
+    const x = Math.max(0, Math.min(line.length - 1.001, start + i / stretch))
+    const n = Math.floor(x)
+    wanted[i] = line[n] * (1 - x + n) + line[n + 1] * (x - n)
+  }
+  // Wit en zwart verschillen per plek door de verlichting. Neem ze uit de omgeving.
+  const inside = wanted.slice().sort()
+  const [low, high] = [inside[Math.floor(count * 0.04)], inside[Math.floor(count * 0.9)]]
+  const range = Math.max(1, high - low)
+  for (let i = 0; i < count; i++) wanted[i] = Math.max(-0.2, Math.min(1.2, (wanted[i] - low) / range))
+  const sigma = blur * stretch
+  const reach = Math.ceil(sigma * 2.5)
+  const kernel = Array.from({ length: 2 * reach + 1 }, (_, i) => Math.exp(-((i - reach) ** 2) / (2 * sigma * sigma)))
+  const total = kernel.reduce((a, b) => a + b, 0)
+  const smear = (from: Float32Array) => from.map((_, i) => {
+    let sum = 0
+    for (let k = -reach; k <= reach; k++) sum += from[Math.max(0, Math.min(count - 1, i + k))] * kernel[k + reach]
+    return sum / total
+  })
+  let guess = wanted.slice()
+  let ahead = guess
+  for (let round = 1; round <= 40; round++) {
+    const seen = smear(ahead)
+    const change = smear(seen.map((v, i) => wanted[i] - v))
+    const next = ahead.map((v, i) => Math.max(0, Math.min(1, v + 1.6 * change[i])))
+    const speed = (round - 1) / (round + 2)
+    ahead = next.map((v, i) => v + speed * (v - guess[i]))
+    guess = next
+  }
+  const data = new Uint8ClampedArray(count * height * 4).fill(255)
+  for (let y = 0; y < height; y++) for (let x = 0; x < count; x++) {
+    const n = (y * count + x) * 4
+    data[n] = data[n + 1] = data[n + 2] = guess[x] * 255
+  }
+  return { data, width: count, height }
+}
+
+/** Leest een code van dertien cijfers uit de gevonden lijnen. */
+export function readEan13(strips: Strip[]): BlurredRead | null {
+  let best: BlurredRead | null = null
+  for (const { line, begin, end } of strips) {
+    const read = readLine(line, begin, end)
     if (read && (!best || read.fit > best.fit)) best = read
     if (best && isCertain(best)) break
   }
