@@ -2,7 +2,9 @@
 name: Bijwerken testen
 on:
   workflow_call:
-  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [test/update.e2e.mjs, .github/workflows/update-test.yml]
 permissions:
   contents: read
 jobs:
@@ -21,7 +23,9 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run build
-      - run: npx electron-builder ${{ runner.os == 'Linux' && '--linux' || '--win' }} --publish never -c.extraMetadata.version=3.0.0-alpha.0
+      - name: Oudere versie bouwen
+        shell: bash
+        run: npx electron-builder ${{ runner.os == 'Linux' && '--linux' || '--win' }} --publish never -c.extraMetadata.version=3.0.0-alpha.0
       - name: Bijwerken op Windows
         if: runner.os == 'Windows'
         shell: pwsh

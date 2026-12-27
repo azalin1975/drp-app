@@ -3,8 +3,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  # De knop "Run workflow" op GitHub: bouwt, test en publiceert de versie uit package.json.
-  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -60,10 +58,29 @@ jobs:
             dist/*.yml
             !dist/builder-*
           if-no-files-found: error
+  # Een nieuw versienummer op main wordt na geslaagde tests vanzelf een openbare release.
+  versie:
+    name: Versienummer bekijken
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      nieuw: ${{ steps.kijk.outputs.nieuw }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: kijk
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          version=$(jq -r .version package.json)
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" -q '.[].tag_name')
+          if grep -qxF "v$version" <<< "$tags"; then nieuw=nee; else nieuw=ja; fi
+          echo "Versie $version, nieuw: $nieuw"
+          echo "nieuw=$nieuw" >> "$GITHUB_OUTPUT"
   release:
     name: Release publiceren
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: build
+    if: needs.versie.outputs.nieuw == 'ja'
+    needs: versie
+    concurrency: release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -76,9 +93,6 @@ jobs:
         run: |
           ls -l dist
           version=$(jq -r .version package.json)
-          if gh release view "v$version" >/dev/null 2>&1; then
-            echo "::error::Versie $version is al uitgebracht. Verhoog eerst de versie in package.json."; exit 1
-          fi
           case "$version" in *-*) soort=--prerelease ;; *) soort=--latest ;; esac
           gh release create "v$version" --target "$GITHUB_SHA" $soort --title "DRP $version" \
             --notes "Windows 11: het bestand dat eindigt op .exe. Ubuntu 26.04: het bestand dat eindigt op .deb." dist/*

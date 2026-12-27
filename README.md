@@ -20,9 +20,9 @@ Nodig: Node.js 24.
 
 GitHub Actions bouwt en test de installatie voor Windows (`.exe`) en Ubuntu (`.deb`).
 
-Een versie uitbrengen: verhoog de versie in `package.json`, zet die op `main` en kies op GitHub bij Actions,
-"Bouwen en testen", voor "Run workflow". GitHub bouwt en test dan opnieuw, publiceert de release en laat een oudere
-versie zichzelf bijwerken als controle.
+Een versie uitbrengen: verhoog de versie in `package.json` en zet die op `main`. Als alle tests slagen, publiceert
+GitHub de release vanzelf en laat het een oudere versie zichzelf bijwerken als controle. Zonder nieuw versienummer
+verandert er niets aan de releases.
 
 ## Installeren op Ubuntu
 
