@@ -1,12 +1,14 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, session, shell } from 'electron'
-import { statSync } from 'node:fs'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, safeStorage, session, shell } from 'electron'
+import { existsSync, renameSync, statSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { Actions, ExportRequest, Result } from '../shared/types'
-import { inspectBackup, restoreBackup, saveBackup } from './backup'
+import { backupKeyId, inspectBackup, protectBackups, restoreBackup, saveBackup } from './backup'
 import { Chips } from './chips'
-import { buildSheet, premiumHtml, toCsv, toExcel, toHtml } from './export'
+import { fileState, fits, protectDatabase } from './cipher'
+import { buildSheet, keyHtml, premiumHtml, toCsv, toExcel, toHtml } from './export'
 import { Importer } from './import'
+import { type Key, KeyFile, makeKey, parseKey, type SecretStorage } from './key'
 import { Participants } from './participants'
 import { schemaVersion } from './schema'
 import { Sponsors } from './sponsors'
@@ -108,16 +110,62 @@ function exportFile(request: ExportRequest): Promise<string | null> {
   )
 }
 
-function start(): void {
+/** Wacht niet eindeloos op een sleutelhanger die geen antwoord geeft. */
+function withTimeout<T>(work: Promise<T>): Promise<T> {
+  return Promise.race([work, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('geen antwoord')), 60_000).unref())])
+}
+
+const systemStorage: SecretStorage = {
+  // Zonder sleutelhanger gebruikt Chromium op Linux een vast wachtwoord. Dat beveiligt niets.
+  available: async () =>
+    (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text') &&
+    (await withTimeout(safeStorage.isAsyncEncryptionAvailable())),
+  encrypt: async (text) => (await withTimeout(safeStorage.encryptStringAsync(text))).toString('base64'),
+  decrypt: async (sealed) => (await withTimeout(safeStorage.decryptStringAsync(Buffer.from(sealed, 'base64')))).result
+}
+
+const badKey = 'Deze herstelsleutel klopt niet. Controleer of je alle 28 tekens goed hebt overgenomen.'
+
+async function start(): Promise<void> {
   Menu.setApplicationMenu(null)
-  store = new Store(join(app.getPath('userData'), 'drp.sqlite'))
+  const data = app.getPath('userData')
+  const database = join(data, 'drp.sqlite')
+  const backups = join(data, 'back-ups')
+  const keys = new KeyFile(join(data, 'sleutel.json'), systemStorage)
+  let locked = false
+  store = new Store(database)
+
+  /** Opent de gegevens. Past er geen sleutel, dan blijft DRP op slot en verandert er niets aan de bestanden. */
+  async function openData(): Promise<boolean> {
+    let key = await keys.load()
+    const encrypted = fileState(database) === 'encrypted'
+    locked = encrypted && !(key && fits(database, key))
+    if (locked) return false
+    if (!key) {
+      key = makeKey()
+      await keys.use(key, false)
+    }
+    protectDatabase(database, key)
+    protectBackups(backups, key)
+    store.open(key)
+    return true
+  }
+  await openData()
+
   const participants = new Participants(store)
   const importer = new Importer(store)
   const chips = new Chips(store)
   const subscriptions = new Subscriptions(store)
   const sponsors = new Sponsors(store)
-  let backup = ''
+  let backup: { path: string; key: Key | null } | null = null
   const updates = setupUpdates(() => window)
+
+  function previewBackup(path: string, key: Key | null) {
+    const preview = { ...inspectBackup(path, key, backups), filename: basename(path), date: statSync(path).mtime.toISOString() }
+    backup = { path, key }
+    return preview
+  }
+  let lockedBackup = ''
 
   const handlers: Handlers = {
     'competitions.list': () => store.listCompetitions(),
@@ -182,17 +230,56 @@ function start(): void {
         filters: [{ name: fileKinds.drp, extensions: ['drp'] }]
       })
       if (!filePaths[0]) return null
-      const preview = { ...inspectBackup(filePaths[0]), filename: basename(filePaths[0]), date: statSync(filePaths[0]).mtime.toISOString() }
-      backup = filePaths[0]
-      return preview
+      const keyId = backupKeyId(filePaths[0])
+      if (keyId === null || keyId === store.key!.id) return previewBackup(filePaths[0], keyId === null ? null : store.key)
+      lockedBackup = filePaths[0]
+      return { filename: basename(filePaths[0]), keyId }
+    },
+    'backup.unlock': (text) => {
+      const key = parseKey(text)
+      if (!key) throw new UserError(badKey)
+      const needed = backupKeyId(lockedBackup)
+      if (key.id !== needed) throw new UserError(`Dit is sleutel ${key.id}. Voor deze back-up is sleutel ${needed} nodig.`)
+      return previewBackup(lockedBackup, key)
     },
     'backup.restore': () => {
       if (!backup) throw new UserError('Kies eerst een back-up.')
-      restoreBackup(store, backup, join(app.getPath('userData'), 'back-ups'))
-      backup = ''
+      restoreBackup(store, backup.path, backup.key, backups)
+      backup = null
     },
-    'app.info': () => ({ version: app.getVersion(), dbVersion: schemaVersion, dataFolder: app.getPath('userData') }),
-    'app.openDataFolder': async () => void (await shell.openPath(app.getPath('userData'))),
+    'key.info': () => ({ locked, id: keys.key?.id ?? '', secured: keys.secured, saved: keys.saved }),
+    'key.show': () => store.key!.text,
+    'key.savePdf': async () => {
+      const { id, text } = store.key!
+      const path = await saveAs(`DRP herstelsleutel ${id}`, 'pdf', async (path) => writeFile(path, await printPdf(keyHtml(id, text), false)))
+      if (path) keys.markSaved()
+      return path
+    },
+    'key.markSaved': () => keys.markSaved(),
+    'key.unlock': async (text) => {
+      if (!locked) return
+      const key = parseKey(text)
+      if (!key) throw new UserError(badKey)
+      if (!fits(database, key)) throw new UserError(`Dit is sleutel ${key.id}. Die hoort niet bij de gegevens op deze pc.`)
+      // Wie de sleutel kan invullen, heeft hem bewaard.
+      await keys.use(key, true)
+      store.open(key)
+      locked = false
+    },
+    'key.retry': async () => !locked || (await openData()),
+    'key.startEmpty': async () => {
+      if (!locked) return
+      const stamp = new Date().toISOString().slice(0, 19).replace('T', ' ').replaceAll(':', '')
+      for (const end of ['-wal', '-shm', '']) {
+        if (existsSync(database + end)) renameSync(database + end, join(data, `vergrendeld ${stamp}.sqlite${end}`))
+      }
+      const key = makeKey()
+      await keys.use(key, false)
+      store.open(key)
+      locked = false
+    },
+    'app.info': () => ({ version: app.getVersion(), dbVersion: schemaVersion, dataFolder: data }),
+    'app.openDataFolder': async () => void (await shell.openPath(data)),
     'app.showLastExport': () => {
       if (lastExport) shell.showItemInFolder(lastExport)
     },

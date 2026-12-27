@@ -1,4 +1,4 @@
-import type { DatabaseSync } from 'node:sqlite'
+import type { Db } from './cipher'
 
 const stamps = `created TEXT NOT NULL DEFAULT (datetime('now')), modified TEXT NOT NULL DEFAULT (datetime('now'))`
 
@@ -96,7 +96,7 @@ const migrations: string[] = [
 
 export const schemaVersion = migrations.length
 
-export function migrate(db: DatabaseSync): void {
+export function migrate(db: Db): void {
   const current = Number(db.prepare('PRAGMA user_version').get()!.user_version)
   if (current > schemaVersion) {
     throw new Error('Deze gegevens zijn gemaakt met een nieuwere versie van DRP. Installeer eerst de nieuwste versie.')

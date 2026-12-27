@@ -1,6 +1,7 @@
 import { renameSync, rmSync } from 'node:fs'
-import { DatabaseSync } from 'node:sqlite'
 import type { Category, CategoryInput, Competition, CompetitionInput } from '../shared/types'
+import { type Db, openDatabase } from './cipher'
+import type { Key } from './key'
 import { migrate } from './schema'
 
 /** Een fout waarvan de tekst rechtstreeks aan de gebruiker getoond mag worden. */
@@ -24,18 +25,25 @@ function isDate(value: string): boolean {
 }
 
 export class Store {
-  db: DatabaseSync
+  db!: Db
+  key: Key | null = null
 
-  constructor(private path: string) {
-    this.db = this.open()
-  }
+  constructor(private path: string) {}
 
-  private open(): DatabaseSync {
-    const db = new DatabaseSync(this.path)
-    db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL')
-    migrate(db)
+  /** Opent de database. Alleen tests laten de sleutel weg. */
+  open(key: Key | null = null): this {
+    const db = openDatabase(this.path, key)
+    try {
+      db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL')
+      migrate(db)
+    } catch (error) {
+      db.close()
+      throw error
+    }
     db.function('fold', { deterministic: true }, (text) => fold(String(text ?? '')))
-    return db
+    this.db = db
+    this.key = key
+    return this
   }
 
   /** Vervangt het databasebestand door een vooraf gecontroleerd bestand op dezelfde schijf. */
@@ -46,12 +54,12 @@ export class Store {
       for (const end of ['-wal', '-shm']) rmSync(this.path + end, { force: true })
       renameSync(source, this.path)
     } finally {
-      this.db = this.open()
+      this.open(this.key)
     }
   }
 
   close(): void {
-    this.db.close()
+    this.db?.close()
   }
 
   transaction<T>(work: () => T): T {

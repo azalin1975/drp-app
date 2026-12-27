@@ -17,6 +17,9 @@ page.setDefaultTimeout(5000)
 await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
 const height = (h) => app.evaluate(({ BrowserWindow }, h) => BrowserWindow.getAllWindows()[0].setContentSize(1080, h), h)
 await height(620)
+// Met de herstelsleutel al bewaard, zodat het menu er gewoon uitziet.
+await page.evaluate(() => window.drp.call('key.markSaved'))
+await page.reload()
 
 const button = (name, options) => page.getByRole('button', { name, ...options })
 const dialog = page.getByRole('dialog')
@@ -160,6 +163,8 @@ await menu('Over DRP').click()
 await page.getByText('Versie 3.').waitFor()
 // De echte map is per pc anders; toon de map zoals die er op Windows uitziet.
 await page.getByText(work).evaluate((e) => { e.textContent = 'C:\\Users\\naam\\AppData\\Roaming\\DRP' })
-await shot('over', { mark: [button('Back-up maken'), button('Nu controleren')] })
+// Bij de allereerste start staat de sleutel nog in een bestand; daarna ziet het er zo uit.
+await page.getByText('nog in een bestand in deze map').evaluate((e) => { e.textContent = 'Versleuteld. De sleutel staat in de beveiligde opslag van deze pc.' })
+await shot('over', { mark: [button('Back-up maken'), button('Sleutel tonen'), button('Nu controleren')] })
 await app.close()
 console.log(`Klaar: ${shots}`)

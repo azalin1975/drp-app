@@ -3,7 +3,14 @@ productName: DRP
 copyright: © Alex van Niel
 artifactName: DRP-Setup-${version}.${ext}
 directories: { output: dist, buildResources: build }
-files: [out/**, package.json]
+files:
+  - out/**
+  - package.json
+  # De database-module levert kant-en-klare bestanden voor elk systeem en de broncode mee.
+  - '!node_modules/better-sqlite3-multiple-ciphers/{deps,src}'
+  - '!node_modules/better-sqlite3-multiple-ciphers/prebuilds/{darwin,linuxmusl}-*'
+  - '!node_modules/better-sqlite3-multiple-ciphers/prebuilds/*-arm64.node'
+npmRebuild: false
 electronLanguages: [nl, en-US]
 win:
   icon: build/icon.ico

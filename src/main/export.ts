@@ -168,6 +168,24 @@ export function premiumHtml(pages: PremiumPage[]): string {
     tr{break-inside:avoid}tbody tr:nth-child(even){background:#dcdcdc}</style>${pages.map(page).join('')}</html>`
 }
 
+/** Het vel met de herstelsleutel, om af te drukken en te bewaren. */
+export function keyHtml(id: string, key: string): string {
+  return `<!doctype html><html lang="nl"><meta charset="utf-8"><title>Herstelsleutel ${escape(id)}</title><style>
+    body{margin:0;font:12pt/1.5 Arial,sans-serif}h1{font-size:20pt;margin:0 0 6mm}h2{font-size:13pt;margin:8mm 0 2mm}
+    .key{font:bold 17pt/1.5 'Courier New',monospace;border:1pt solid #000;padding:5mm;text-align:center;white-space:nowrap}
+    p{margin:0 0 3mm}li{margin-bottom:1.5mm}</style>
+    <h1>DRP herstelsleutel ${escape(id)}</h1>
+    <p>Met deze sleutel open je de back-ups en de gegevens van één pc waarop DRP staat.</p>
+    <p class="key">${escape(key)}</p>
+    <h2>Een back-up op een andere pc openen</h2>
+    <ol><li>Open DRP en klik op Over DRP.</li><li>Klik bij Back-up op Terugzetten en kies het bestand.</li>
+    <li>Vul de herstelsleutel in en klik op Openen.</li></ol>
+    <h2>Veilig bewaren</h2>
+    <ul><li>Bewaar dit vel op een andere plaats dan de back-ups. Wie allebei heeft, kan de persoonsgegevens lezen.</li>
+    <li>Er is geen kopie van de sleutel op internet. Raakt hij kwijt en gaat de pc stuk, dan zijn de back-ups niet meer te openen.</li>
+    <li>In plaats van de cijfers 0 en 1 mag je ook de letters O, I en L typen. De letter U komt niet voor.</li></ul></html>`
+}
+
 export function toHtml(sheet: Sheet): string {
   const total = sheet.widths.reduce((a, b) => a + b, 0)
   const row = (l: Line, tag = 'td') => `<tr>${l.cells.map((c) => `<${tag}>${escape(c)}</${tag}>`).join('')}</tr>`

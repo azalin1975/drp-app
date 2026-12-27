@@ -23,7 +23,7 @@ let importer: Importer
 let chips: Chips
 let subscriptions: Subscriptions
 beforeEach(() => {
-  store = new Store(':memory:')
+  store = new Store(':memory:').open()
   participants = new Participants(store)
   importer = new Importer(store)
   chips = new Chips(store)
