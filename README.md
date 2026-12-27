@@ -1,12 +1,12 @@
 # DRP
 
-Deelnemer & Sponsor Registratie Programma: een zelfstandige Windows 11-app voor het registreren van
+Deelnemer & Sponsor Registratie Programma: een zelfstandige app voor Windows 11 en Ubuntu 26.04, voor het registreren van
 deelnemers, transponders, inschrijvingen en sponsoren bij wielerwedstrijden.
 
 DRP werkt zonder internet en zonder server. Elke pc heeft zijn eigen gegevens. Alleen voor het
 controleren en downloaden van updates maakt de app verbinding met GitHub.
 
-**Status:** in ontwikkeling. Wedstrijden, deelnemers, transponders en inschrijvingen werken; sponsoren volgen. Zie [docs/functies.md](docs/functies.md).
+**Status:** in ontwikkeling. Wedstrijden, deelnemers, transponders, inschrijvingen, sponsoren en back-up werken. Zie [docs/functies.md](docs/functies.md).
 
 ## Ontwikkelen
 
@@ -18,8 +18,16 @@ Nodig: Node.js 24.
     npm run typecheck
     npm run build && node test/app.e2e.mjs
 
-De Windows-installatie wordt door GitHub Actions gebouwd. Een tag zoals `v3.0.0` (gelijk aan de versie in
+GitHub Actions bouwt en test de installatie voor Windows (`.exe`) en Ubuntu (`.deb`). Een tag zoals `v3.0.0` (gelijk aan de versie in
 `package.json`) maakt een concept-release. De app biedt een update pas aan als die release is gepubliceerd.
+
+De workflow `Bijwerken testen` installeert daarna een oudere versie en laat die zichzelf bijwerken.
+
+## Installeren op Ubuntu
+
+    sudo apt install ./DRP-Setup-<versie>.deb
+
+Daarna staat DRP tussen de andere apps. Een update installeert DRP zelf; Ubuntu vraagt dan om je wachtwoord.
 
 ## Geen echte gegevens
 

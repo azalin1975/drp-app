@@ -18,8 +18,12 @@ export function setupUpdates(window: () => BrowserWindow | null) {
   autoUpdater.on('update-not-available', () => set({ status: 'current' }))
   autoUpdater.on('download-progress', (p) => set({ status: 'downloading', percent: Math.round(p.percent) }))
   autoUpdater.on('update-downloaded', (info) => set({ status: 'downloaded', version: info.version }))
-  // Fouten worden hieronder per actie afgehandeld; zonder luisteraar zou Electron ze als crash zien.
-  autoUpdater.on('error', () => {})
+  // Fouten bij controleren en downloaden worden hieronder per actie afgehandeld. Hier blijft het
+  // installeren over, bijvoorbeeld als iemand op Ubuntu het wachtwoordvenster annuleert.
+  autoUpdater.on('error', (error) => {
+    console.error(error)
+    if (state.status === 'downloaded') set({ status: 'error', message: 'Installeren van de update is niet gelukt. Probeer het opnieuw.' })
+  })
 
   return {
     state: () => state,
@@ -45,7 +49,10 @@ export function setupUpdates(window: () => BrowserWindow | null) {
       }
     },
     async install() {
-      if (state.status === 'downloaded') autoUpdater.quitAndInstall()
+      if (state.status === 'downloaded') {
+        // Zonder vragen bijwerken en daarna opnieuw starten. Ubuntu vraagt hierbij om het wachtwoord.
+        autoUpdater.quitAndInstall(true, true)
+      }
     }
   }
 }

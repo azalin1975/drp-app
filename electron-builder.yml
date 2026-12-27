@@ -7,6 +7,14 @@ files: [out/**, package.json]
 electronLanguages: [nl, en-US]
 win:
   target: [{ target: nsis, arch: [x64] }]
+linux:
+  target: [{ target: deb, arch: [x64] }]
+  executableName: drp
+  category: Office
+  synopsis: Deelnemer & Sponsor Registratie Programma
+  maintainer: Alex van Niel <124817353+azalin1975@users.noreply.github.com>
+  desktop:
+    entry: { Name: DRP, StartupWMClass: drp }
 nsis:
   oneClick: false
   perMachine: false

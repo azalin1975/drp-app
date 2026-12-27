@@ -1,0 +1,41 @@
+# Installeert een oudere versie en laat die zich bijwerken naar de nieuwste gepubliceerde release.
+name: Bijwerken testen
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  update:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, naam: Windows }
+          - { os: ubuntu-26.04, naam: Ubuntu }
+    name: ${{ matrix.naam }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder ${{ runner.os == 'Linux' && '--linux' || '--win' }} --publish never -c.extraMetadata.version=3.0.0-alpha.0
+      - name: Bijwerken op Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process (Get-ChildItem dist/DRP-Setup-*.exe)[0].FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter DRP.exe | Select-Object -First 1
+          node test/update.e2e.mjs $exe.FullName
+      - name: Bijwerken op Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y polkitd pkexec ./dist/DRP-Setup-*.deb
+          # Vervangt het wachtwoordvenster, want hier zit niemand achter het scherm.
+          echo 'polkit.addRule(function (action, subject) { if (action.id == "org.freedesktop.policykit.exec" && subject.user == "'$USER'") return polkit.Result.YES; });' | sudo tee /etc/polkit-1/rules.d/49-test.rules
+          sudo systemctl restart polkit
+          xvfb-run -a node test/update.e2e.mjs /opt/DRP/drp

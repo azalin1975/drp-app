@@ -216,7 +216,7 @@ function start(): void {
   session.defaultSession.setSpellCheckerDictionaryDownloadURL('http://127.0.0.1:9/')
   session.defaultSession.setSpellCheckerEnabled(false)
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
-  nativeTheme.on('updated', () => process.platform === 'win32' && window?.setTitleBarOverlay(titleBar()))
+  nativeTheme.on('updated', () => window?.setTitleBarOverlay(titleBar()))
   createWindow()
   if (!smoke) setTimeout(() => void updates.check(), 5000)
 }

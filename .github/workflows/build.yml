@@ -1,4 +1,4 @@
-name: Windows-build
+name: Bouwen en testen
 on:
   push:
     branches: [main]
@@ -8,9 +8,14 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: windows-latest
-    permissions:
-      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, naam: Windows }
+          - { os: ubuntu-26.04, naam: Ubuntu }
+    name: ${{ matrix.naam }}
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,16 +24,17 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Schermen doorlopen op Windows
-        shell: pwsh
+      - name: Schermen doorlopen
+        shell: bash
         run: |
-          mkdir schermen | Out-Null
-          node test/app.e2e.mjs schermen
+          mkdir schermen
+          ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} node test/app.e2e.mjs schermen
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: schermen, path: schermen, if-no-files-found: ignore }
-      - run: npx electron-builder --win --publish never
-      - name: Installeren en de geïnstalleerde app starten
+        with: { name: 'schermen-${{ matrix.naam }}', path: schermen, if-no-files-found: ignore }
+      - run: npx electron-builder ${{ runner.os == 'Linux' && '--linux' || '--win' }} --publish never
+      - name: Installeren en starten op Windows
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $setup = (Get-ChildItem dist/DRP-Setup-*.exe)[0].FullName
@@ -39,15 +45,31 @@ jobs:
           $p = Start-Process $exe.FullName -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "App sloot niet binnen 60 seconden" }
           if ($p.ExitCode -ne 0) { throw "App stopte met code $($p.ExitCode)" }
+      - name: Installeren en starten op Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y ./dist/DRP-Setup-*.deb
+          DRP_SMOKE=1 timeout 60 xvfb-run -a drp
       - uses: actions/upload-artifact@v7
         with:
-          name: DRP-Setup
-          path: dist/DRP-Setup-*.exe
+          name: DRP-Setup-${{ matrix.naam }}
+          path: |
+            dist/DRP-Setup-*
+            dist/*.yml
+            !dist/builder-*
           if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: DRP-Setup-*, path: dist, merge-multiple: true }
       - name: Concept-release maken
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          $files = Get-ChildItem dist -File | Where-Object { $_.Name -match '^DRP-Setup-.*\.(exe|blockmap)$' -or $_.Name -match '\.yml$' -and $_.Name -notmatch 'builder' } | ForEach-Object { $_.FullName }
-          gh release create $env:GITHUB_REF_NAME --draft --title $env:GITHUB_REF_NAME @files
+          ls -l dist
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft ${{ contains(github.ref_name, '-') && '--prerelease' || '' }} --title "DRP ${GITHUB_REF_NAME#v}" --notes "Windows 11: DRP-Setup .exe. Ubuntu 26.04: DRP-Setup .deb." dist/*
