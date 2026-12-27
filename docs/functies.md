@@ -47,6 +47,7 @@ Dit is de lijst waaraan de nieuwe app moet voldoen. `[x]` is klaar in de nieuwe 
 ## Algemeen
 - [x] Versie- en databaseversie tonen, updates controleren
 - [x] Back-up en herstel (stap 3, nieuw)
+- [x] Nieuw: uitleg achter een vraagteken op elk scherm en in elk venster
 
 ## Fouten in 2.2.1 die niet mee overgaan
 - `install.sql` mist een backtick bij `idx_uciid`, waardoor een nieuwe installatie mislukt.

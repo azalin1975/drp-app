@@ -1,6 +1,7 @@
 import { Plus, Trash2, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { chipTypeNames, chipTypes, type Participant } from '../../shared/types'
+import { HelpButton } from './help'
 import { Combo, ErrorBar, errorText, FormDialog, Field } from './ui'
 
 const { imported, dummy, rented, custom, private: own } = chipTypes
@@ -24,7 +25,7 @@ export function ChipPanel({ participant, onChange }: { participant: Participant;
   return (
     <section className="panel">
       <header>
-        <h2>Transponders</h2>
+        <h2>Transponders<HelpButton topic="participantChips" /></h2>
         <button type="button" onClick={() => setAdding(true)}><Plus />Toevoegen</button>
       </header>
       <ErrorBar text={error} />
@@ -66,6 +67,7 @@ export function AddChip({ participantNr, onClose, onSaved }: { participantNr: nu
   return (
     <FormDialog
       title="Transponder toevoegen"
+      help="chipAdd"
       submit="Toevoegen"
       onClose={onClose}
       onSubmit={async () => {

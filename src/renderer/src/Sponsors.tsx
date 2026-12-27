@@ -25,6 +25,7 @@ export function Sponsors() {
   return (
     <Page
       title="Sponsoren"
+      help="sponsors"
       action={
         <>
           <button disabled={!chosen.length} onClick={() => setRemoving(true)}><Trash2 />Verwijderen{chosen.length > 0 && ` (${chosen.length})`}</button>
@@ -66,7 +67,7 @@ export function Sponsors() {
       )}
       {editing && <SponsorDialog item={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={reload} />}
       {removing && (
-        <FormDialog title={chosen.length === 1 ? 'Sponsor verwijderen?' : `${chosen.length} sponsoren verwijderen?`} submit="Verwijderen" danger onClose={() => setRemoving(false)}
+        <FormDialog title={chosen.length === 1 ? 'Sponsor verwijderen?' : `${chosen.length} sponsoren verwijderen?`} help="sponsorsRemove" submit="Verwijderen" danger onClose={() => setRemoving(false)}
           onSubmit={async () => {
             await window.drp.call('sponsors.remove', chosen)
             setChecked(new Set())
@@ -90,7 +91,7 @@ export function SponsorDialog({ item, onClose, onSaved }: { item: Sponsor | null
     </Field>
   )
   return (
-    <FormDialog title={item ? 'Sponsor bewerken' : 'Nieuwe sponsor'} submit="Opslaan" wide onClose={onClose}
+    <FormDialog title={item ? 'Sponsor bewerken' : 'Nieuwe sponsor'} help="sponsor" submit="Opslaan" wide onClose={onClose}
       onSubmit={async () => onSaved(await window.drp.call('sponsors.save', { ...form, nr: item?.nr, cents: parseEuro(amount) }))}>
       {input('name', 'Bedrijfsnaam', { autoFocus: true })}
       <div className="grid two">

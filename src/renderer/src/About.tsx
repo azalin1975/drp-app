@@ -1,6 +1,7 @@
 import { Download, FolderOpen, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { AppInfo, BackupPreview, UpdateState } from '../../shared/types'
+import { HelpButton } from './help'
 import { ErrorBar, errorText, FormDialog, Notice, Page } from './ui'
 
 export function updateText(s: UpdateState): string {
@@ -32,7 +33,7 @@ export function About({ update }: { update: UpdateState }) {
     }
   }
   return (
-    <Page title="Over DRP">
+    <Page title="Over DRP" help="about">
       <ErrorBar text={error} />
       <Notice text={notice} />
       <p className="dedication">
@@ -42,7 +43,7 @@ export function About({ update }: { update: UpdateState }) {
       <div className="settings">
         <div>
           <div className="main">
-            <strong>Updates</strong>
+            <strong>Updates<HelpButton topic="updates" /></strong>
             <span role="status">{updateText(update)}</span>
           </div>
           {update.status === 'available' ? (
@@ -55,7 +56,7 @@ export function About({ update }: { update: UpdateState }) {
         </div>
         <div>
           <div className="main">
-            <strong>Back-up</strong>
+            <strong>Back-up<HelpButton topic="backup" /></strong>
             <span>Bewaar alle gegevens in één bestand, bijvoorbeeld op een usb-stick, of zet ze terug.</span>
           </div>
           <button onClick={() => attempt(async () => setBackup(await window.drp.call('backup.pick')))}><Upload />Terugzetten</button>
@@ -66,7 +67,7 @@ export function About({ update }: { update: UpdateState }) {
         </div>
         <div>
           <div className="main">
-            <strong>Gegevens op deze pc</strong>
+            <strong>Gegevens op deze pc<HelpButton topic="dataFolder" /></strong>
             <span>{info?.dataFolder}</span>
           </div>
           <button onClick={() => window.drp.call('app.openDataFolder')}><FolderOpen />Map openen</button>
@@ -80,7 +81,7 @@ export function About({ update }: { update: UpdateState }) {
         </div>
       </div>
       {backup && (
-        <FormDialog title="Back-up terugzetten?" submit="Terugzetten" danger onClose={() => setBackup(null)}
+        <FormDialog title="Back-up terugzetten?" help="backupRestore" submit="Terugzetten" danger onClose={() => setBackup(null)}
           onSubmit={async () => {
             await window.drp.call('backup.restore')
             setNotice('De back-up is teruggezet. De vorige gegevens staan nog in de map back-ups.')

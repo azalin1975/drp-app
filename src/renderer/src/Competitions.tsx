@@ -38,6 +38,7 @@ export function Competitions({ onOpen }: { onOpen: (competition: Competition, pa
   return (
     <Page
       title="Wedstrijden"
+      help="competitions"
       action={<button className="primary" onClick={() => setEditing('new')}><Plus />Nieuwe wedstrijd</button>}
     >
       <ErrorBar text={error} />
@@ -76,6 +77,7 @@ export function Competitions({ onOpen }: { onOpen: (competition: Competition, pa
       {removing && (
         <FormDialog
           title={`${removing.name} verwijderen?`}
+          help="competitionRemove"
           submit="Verwijderen"
           danger
           onClose={() => setRemoving(null)}
@@ -98,6 +100,7 @@ function Editor({ item, onClose, onSaved }: { item: Competition | null; onClose:
   return (
     <FormDialog
       title={item ? 'Wedstrijd bewerken' : 'Nieuwe wedstrijd'}
+      help="competition"
       submit="Opslaan"
       onClose={onClose}
       onSubmit={async () => {
