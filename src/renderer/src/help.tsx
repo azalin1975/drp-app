@@ -19,6 +19,7 @@ const topics = {
     body: (
       <>
         <p>Met DRP schrijf je deelnemers in voor wielerwedstrijden. Je maakt er ook het bestand voor MyLaps mee en de premielijst voor de sponsoren.</p>
+        <p>Elke keer dat je DRP opent, begin je op het scherm <b>Start</b>.</p>
         <h3>Eenmalig klaarzetten</h3>
         <ol>
           <li>Lees bij <b>Deelnemers</b> de deelnemerslijst van de KNWU in met <b>Importeren</b>.</li>
@@ -40,6 +41,23 @@ const topics = {
           <li>Op elk scherm en in elk venster staat een vraagteken. Klik erop voor uitleg over dat onderdeel.</li>
           <li>Je sluit de uitleg met de knop <b>Sluiten</b> of met Esc. Wat je al had ingevuld, blijft staan.</li>
         </ul>
+      </>
+    )
+  },
+  home: {
+    title: 'Startscherm',
+    body: (
+      <>
+        <p>Hier begin je als je DRP opent. Je komt er altijd terug met <b>Start</b> in het menu.</p>
+        <Terms items={[
+          ['Zo begin je', 'De stappen die je nog moet doen voordat je kunt inschrijven. Een vinkje betekent dat de stap klaar is. Is alles klaar, dan verdwijnt deze lijst.'],
+          ['Eerstvolgende wedstrijd', 'De eerste wedstrijd vanaf vandaag. Is er geen nieuwe wedstrijd, dan zie je de laatste die geweest is.'],
+          ['Inschrijvingen', 'Opent deze wedstrijd om deelnemers in te schrijven en lijsten te exporteren.'],
+          ['Premies', 'Opent de verdeling van de sponsoren over de premieseries van deze wedstrijd.'],
+          ['Direct naar', 'De onderdelen van DRP, met het aantal dat er nu in staat. Dit verschijnt als alle stappen klaar zijn.']
+        ]} />
+        <p>Bij <b>Losse transponders</b> tellen de transponders uit de deelnemerslijst van de KNWU niet mee. Die zie je bij de deelnemer.</p>
+        <p className="tip"><b>Tip:</b> klopt de wedstrijd niet? DRP kijkt naar de datum. Die wijzig je bij <b>Wedstrijden</b> met het potlood.</p>
       </>
     )
   },

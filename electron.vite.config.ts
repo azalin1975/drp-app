@@ -7,5 +7,9 @@ export default defineConfig({
     // Een preload in de sandbox moet CommonJS zijn.
     build: { rollupOptions: { output: { format: 'cjs', entryFileNames: '[name].cjs' } } }
   },
-  renderer: { plugins: [react()] }
+  renderer: {
+    plugins: [react()],
+    // Het startscherm gebruikt het app-icoon uit build/.
+    server: { fs: { allow: [import.meta.dirname] } }
+  }
 })

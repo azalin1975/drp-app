@@ -1,4 +1,4 @@
-import { Bike, Flag, Handshake, Info, Radio, Tags } from 'lucide-react'
+import { Bike, Flag, Handshake, House, Info, Radio, Tags } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Competition, KeyInfo, UpdateState } from '../../shared/types'
 import { About } from './About'
@@ -7,13 +7,15 @@ import { ChipsPage } from './Chips'
 import { type CompetitionPage, Competitions } from './Competitions'
 import { Contributions } from './Contributions'
 import { HelpButton } from './help'
+import { Home } from './Home'
 import { Locked } from './Keys'
 import { Participants } from './Participants'
 import { Sponsors } from './Sponsors'
 import { Subscriptions } from './Subscriptions'
 
-type View = 'competitions' | 'categories' | 'participants' | 'chips' | 'sponsors' | 'about'
+type View = 'home' | 'competitions' | 'categories' | 'participants' | 'chips' | 'sponsors' | 'about'
 const nav: { view: View; label: string; icon: typeof Flag }[] = [
+  { view: 'home', label: 'Start', icon: House },
   { view: 'competitions', label: 'Wedstrijden', icon: Flag },
   { view: 'categories', label: 'Categorieën', icon: Tags },
   { view: 'participants', label: 'Deelnemers', icon: Bike },
@@ -22,7 +24,7 @@ const nav: { view: View; label: string; icon: typeof Flag }[] = [
 ]
 
 export function App() {
-  const [view, setView] = useState<View>('competitions')
+  const [view, setView] = useState<View>('home')
   const [competition, setCompetition] = useState<{ item: Competition; page: CompetitionPage } | null>(null)
   const [update, setUpdate] = useState<UpdateState>({ status: 'idle' })
   const [keyInfo, setKeyInfo] = useState<KeyInfo | null>(null)
@@ -64,6 +66,12 @@ export function App() {
         </button>
       </nav>
       <main>
+        {view === 'home' && (
+          <Home onNavigate={open} onOpen={(item, page) => {
+            setView('competitions')
+            setCompetition({ item, page })
+          }} />
+        )}
         {view === 'competitions' && !competition && <Competitions onOpen={(item, page) => setCompetition({ item, page })} />}
         {competition?.page === 'subscriptions' && <Subscriptions competition={competition.item} onBack={() => setCompetition(null)} />}
         {competition?.page === 'contributions' && <Contributions competition={competition.item} onBack={() => setCompetition(null)} />}
