@@ -91,11 +91,12 @@ jobs:
       - name: Publiceren
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          ls -l dist
           version=$(jq -r .version package.json)
+          cp docs/handleiding/DRP-handleiding.pdf "dist/DRP-handleiding-$version.pdf"
+          ls -l dist
           case "$version" in *-*) soort=--prerelease ;; *) soort=--latest ;; esac
           gh release create "v$version" --target "$GITHUB_SHA" $soort --title "DRP $version" \
-            --notes "Windows 11: het bestand dat eindigt op .exe. Ubuntu 26.04: het bestand dat eindigt op .deb." dist/*
+            --notes "Windows 11: het bestand dat eindigt op .exe. Ubuntu 26.04: het bestand dat eindigt op .deb. De handleiding is het bestand dat eindigt op .pdf." dist/*
   update:
     name: Bijwerken testen
     needs: release

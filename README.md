@@ -8,6 +8,11 @@ controleren en downloaden van updates maakt de app verbinding met GitHub.
 
 **Status:** in ontwikkeling. Wedstrijden, deelnemers, transponders, inschrijvingen, sponsoren en back-up werken. Zie [docs/functies.md](docs/functies.md).
 
+## Handleiding
+
+De handleiding staat in [docs/handleiding](docs/handleiding) als [pdf](docs/handleiding/DRP-handleiding.pdf) en als
+[Word-bestand](docs/handleiding/DRP-handleiding.docx). De pdf staat ook bij elke nieuwe release.
+
 ## Ontwikkelen
 
 Nodig: Node.js 24.
