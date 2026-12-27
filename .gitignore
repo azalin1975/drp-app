@@ -9,5 +9,5 @@ archive/
 *.xls
 *.xlsx
 .env*
-schermen/
+/schermen/
 *.drp
