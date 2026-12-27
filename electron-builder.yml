@@ -1,0 +1,19 @@
+appId: nl.wivani.drp
+productName: DRP
+artifactName: DRP-Setup-${version}.${ext}
+directories: { output: dist, buildResources: build }
+files: [out/**, package.json]
+electronLanguages: [nl, en-US]
+win:
+  target: [{ target: nsis, arch: [x64] }]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  installerLanguages: [nl_NL]
+  language: "1043"
+publish:
+  provider: github
+  owner: azalin1975
+  repo: drp-app

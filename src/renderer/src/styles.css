@@ -1,0 +1,73 @@
+:root {
+  color-scheme: light dark;
+  --base: light-dark(#e9efec, #1b201e);
+  --surface: light-dark(#fbfcfb, #252b28);
+  --raised: light-dark(#ffffff, #2e3532);
+  --line: light-dark(#dbe2de, #3a433f);
+  --control: light-dark(#83908a, #83908a);
+  --ink: light-dark(#18211d, #f0f4f2);
+  --muted: light-dark(#56635d, #aab6b0);
+  --accent: light-dark(#0b6b4f, #6fd3ae);
+  --on-accent: light-dark(#ffffff, #06251b);
+  --danger: light-dark(#b3261e, #ffb4ab);
+  --on-danger: light-dark(#ffffff, #4a0905);
+  --hover: light-dark(#18211d0d, #ffffff12);
+  font: 14px/1.45 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--base); user-select: none; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+svg { width: 18px; height: 18px; stroke-width: 1.75; flex: none; }
+
+.app { display: grid; grid-template: 44px 1fr / 224px 1fr; height: 100vh; }
+.titlebar { grid-column: 1 / -1; padding: 0 20px; display: flex; align-items: center; font-weight: 600; -webkit-app-region: drag; }
+main { overflow-y: auto; background: var(--surface); border: solid var(--line); border-width: 1px 0 0 1px; border-top-left-radius: 8px; }
+
+nav { display: flex; flex-direction: column; gap: 2px; padding: 4px 8px 12px; }
+nav button { justify-content: flex-start; gap: 12px; padding: 0 12px; min-height: 38px; background: none; border-color: transparent; position: relative; }
+nav button[aria-current] { background: var(--hover); font-weight: 600; }
+nav button[aria-current]::before { content: ''; position: absolute; left: 0; height: 16px; width: 3px; border-radius: 2px; background: var(--accent); }
+nav small { margin-left: auto; color: var(--muted); font-weight: 400; }
+nav .new { color: var(--accent); font-weight: 600; }
+nav .last { margin-top: auto; }
+
+button { font: inherit; color: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--raised); white-space: nowrap; }
+button:hover:enabled { background-image: linear-gradient(var(--hover), var(--hover)); }
+button:disabled { opacity: 0.55; }
+button.primary { background-color: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.danger { background-color: var(--danger); border-color: var(--danger); color: var(--on-danger); font-weight: 600; }
+button.icon { width: 34px; padding: 0; background-color: transparent; border-color: transparent; }
+button.icon:disabled { opacity: 0.25; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.page { max-width: 1040px; padding: 28px 36px 40px; }
+.page > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; margin-bottom: 20px; }
+h1 { font: 600 28px/1.25 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }
+h2 { font-size: 18px; font-weight: 600; }
+
+.rows { list-style: none; border-top: 1px solid var(--line); }
+.rows li { display: flex; align-items: center; gap: 16px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.main strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; user-select: text; }
+.main span { color: var(--muted); overflow-wrap: anywhere; user-select: text; }
+.meta { color: var(--muted); font-variant-numeric: tabular-nums; }
+.actions { display: flex; }
+/* De datum als rugnummer: wit vlak met twee speldgaatjes. */
+.bib { width: 54px; padding: 7px 0 5px; text-align: center; font-size: 12px; line-height: 1.2; color: #18211d; border: 1px solid var(--line); border-radius: 4px; background: radial-gradient(circle at 7px 7px, #83908a 1.5px, transparent 2px), radial-gradient(circle at calc(100% - 7px) 7px, #83908a 1.5px, transparent 2px), #fff; }
+.bib b { display: block; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+.empty { padding: 40px 0; border-top: 1px solid var(--line); }
+.empty p { margin-top: 4px; color: var(--muted); max-width: 52ch; }
+.error { padding: 10px 12px; margin: 4px 0 12px; border: 1px solid var(--danger); border-radius: 5px; color: var(--danger); }
+.settings > div { display: flex; align-items: center; gap: 24px; padding: 16px 4px; border-top: 1px solid var(--line); }
+
+dialog { width: min(440px, 90vw); padding: 0; color: inherit; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 16px 48px #0005; }
+dialog::backdrop { background: #0006; }
+dialog form { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
+dialog .error { margin: 0; }
+dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field span { font-weight: 600; }
+.field small { font-size: 12.5px; color: var(--muted); }
+input { font: inherit; color: inherit; height: 36px; padding: 0 10px; border: 1px solid var(--control); border-radius: 5px; background: var(--surface); user-select: text; }

@@ -1,0 +1,11 @@
+node_modules/
+out/
+dist/
+# Nooit gegevens of oude broncode in deze openbare repo
+archive/
+*.csv
+*.sqlite
+*.sqlite-*
+*.xls
+*.xlsx
+.env*

@@ -1,0 +1,108 @@
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import type { Competition } from '../../shared/types'
+import { Empty, errorText, ErrorBar, Field, FormDialog, Page, useList } from './ui'
+
+const day = new Intl.DateTimeFormat('nl-NL', { day: 'numeric' })
+const month = new Intl.DateTimeFormat('nl-NL', { month: 'short' })
+const full = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
+function today(): string {
+  const now = new Date()
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+}
+
+function count(n: number): string {
+  return n === 0 ? 'Nog geen inschrijvingen' : n === 1 ? '1 inschrijving' : `${n} inschrijvingen`
+}
+
+export function Competitions() {
+  const { items, error, setError, reload } = useList(() => window.drp.competitions.list())
+  const [editing, setEditing] = useState<Competition | 'new' | null>(null)
+  const [removing, setRemoving] = useState<Competition | null>(null)
+
+  async function move(nr: number, direction: 'up' | 'down') {
+    try {
+      await window.drp.competitions.move(nr, direction)
+      await reload()
+    } catch (e) {
+      setError(errorText(e))
+    }
+  }
+
+  return (
+    <Page
+      title="Wedstrijden"
+      action={<button className="primary" onClick={() => setEditing('new')}><Plus />Nieuwe wedstrijd</button>}
+    >
+      <ErrorBar text={error} />
+      {items?.length === 0 && (
+        <Empty title="Nog geen wedstrijden" text="Maak je eerste wedstrijd aan. Daarna kun je er deelnemers voor inschrijven." />
+      )}
+      {!!items?.length && (
+        <ul className="rows">
+          {items.map((c, i) => {
+            const date = new Date(`${c.eventdate}T00:00:00`)
+            return (
+              <li key={c.nr}>
+                <time className="bib" dateTime={c.eventdate} aria-hidden="true">
+                  <b>{day.format(date)}</b>
+                  {month.format(date).replace('.', '')}
+                </time>
+                <div className="main">
+                  <strong>{c.name}</strong>
+                  <span>{full.format(date)}</span>
+                </div>
+                <span className="meta">{count(c.subscriptions)}</span>
+                <div className="actions">
+                  <button className="icon" aria-label={`${c.name} omhoog`} title="Omhoog" disabled={i === 0} onClick={() => move(c.nr, 'up')}><ArrowUp /></button>
+                  <button className="icon" aria-label={`${c.name} omlaag`} title="Omlaag" disabled={i === items.length - 1} onClick={() => move(c.nr, 'down')}><ArrowDown /></button>
+                  <button className="icon" aria-label={`${c.name} bewerken`} title="Bewerken" onClick={() => setEditing(c)}><Pencil /></button>
+                  <button className="icon" aria-label={`${c.name} verwijderen`} title="Verwijderen" onClick={() => setRemoving(c)}><Trash2 /></button>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {editing && <Editor item={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={reload} />}
+      {removing && (
+        <FormDialog
+          title={`${removing.name} verwijderen?`}
+          submit="Verwijderen"
+          danger
+          onClose={() => setRemoving(null)}
+          onSubmit={async () => {
+            await window.drp.competitions.remove(removing.nr)
+            await reload()
+          }}
+        >
+          <p>De inschrijvingen en sponsorbijdragen van deze wedstrijd worden ook verwijderd. Dit kun je niet ongedaan maken.</p>
+        </FormDialog>
+      )}
+    </Page>
+  )
+}
+
+function Editor({ item, onClose, onSaved }: { item: Competition | null; onClose: () => void; onSaved: () => Promise<void> }) {
+  const [name, setName] = useState(item?.name ?? '')
+  const [eventdate, setDate] = useState(item?.eventdate ?? today())
+  const [limit, setLimit] = useState(String(item?.contributionLimit ?? 0))
+  return (
+    <FormDialog
+      title={item ? 'Wedstrijd bewerken' : 'Nieuwe wedstrijd'}
+      submit="Opslaan"
+      onClose={onClose}
+      onSubmit={async () => {
+        await window.drp.competitions.save({ nr: item?.nr, name, eventdate, contributionLimit: Number(limit) })
+        await onSaved()
+      }}
+    >
+      <Field label="Titel"><input value={name} maxLength={100} autoFocus onChange={(e) => setName(e.target.value)} /></Field>
+      <Field label="Datum"><input type="date" value={eventdate} onChange={(e) => setDate(e.target.value)} /></Field>
+      <Field label="Maximum aantal sponsoren" hint="Per categorie en per premieserie. Gebruik 0 voor geen maximum.">
+        <input type="number" min="0" step="1" value={limit} onChange={(e) => setLimit(e.target.value)} />
+      </Field>
+    </FormDialog>
+  )
+}
