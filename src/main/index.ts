@@ -1,12 +1,15 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, session, shell } from 'electron'
+import { statSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { Actions, ExportRequest, Result } from '../shared/types'
+import { inspectBackup, restoreBackup, saveBackup } from './backup'
 import { Chips } from './chips'
-import { buildSheet, toCsv, toExcel, toHtml } from './export'
+import { buildSheet, premiumHtml, toCsv, toExcel, toHtml } from './export'
 import { Importer } from './import'
 import { Participants } from './participants'
 import { schemaVersion } from './schema'
+import { Sponsors } from './sponsors'
 import { Store, UserError } from './store'
 import { Subscriptions } from './subscriptions'
 import { setupUpdates } from './updates'
@@ -74,25 +77,35 @@ async function printPdf(html: string, landscape: boolean): Promise<Buffer> {
   }
 }
 
-async function exportFile(request: ExportRequest): Promise<string | null> {
-  const sheet = buildSheet(store, request)
-  const kind = { csv: 'CSV-bestand', xlsx: 'Excel-bestand', pdf: 'PDF-bestand' }[request.format]
+const fileKinds = { csv: 'CSV-bestand', xlsx: 'Excel-bestand', pdf: 'PDF-bestand', drp: 'Back-up van DRP' }
+
+/** Vraagt waar het bestand moet komen en schrijft het. Geeft null als de gebruiker annuleert. */
+async function saveAs(filename: string, format: keyof typeof fileKinds, write: (path: string) => Promise<void> | void): Promise<string | null> {
   const { canceled, filePath } = await dialog.showSaveDialog(window!, {
-    defaultPath: join(app.getPath('documents'), `${sheet.filename}.${request.format}`),
-    filters: [{ name: kind, extensions: [request.format] }]
+    defaultPath: join(app.getPath('documents'), `${filename}.${format}`),
+    filters: [{ name: fileKinds[format], extensions: [format] }]
   })
   if (canceled || !filePath) return null
-  const bytes =
-    request.format === 'csv' ? toCsv(sheet)
-    : request.format === 'xlsx' ? await toExcel(sheet)
-    : await printPdf(toHtml(sheet), sheet.widths.length > 6)
   try {
-    await writeFile(filePath, bytes)
-  } catch {
+    await write(filePath)
+  } catch (error) {
+    console.error(error)
     throw new UserError('Opslaan is niet gelukt. Staat het bestand nog open in een ander programma?')
   }
   lastExport = filePath
   return filePath
+}
+
+function exportFile(request: ExportRequest): Promise<string | null> {
+  const sheet = buildSheet(store, request)
+  return saveAs(sheet.filename, request.format, async (path) =>
+    writeFile(
+      path,
+      request.format === 'csv' ? toCsv(sheet)
+      : request.format === 'xlsx' ? await toExcel(sheet)
+      : await printPdf(toHtml(sheet), sheet.widths.length > 6)
+    )
+  )
 }
 
 function start(): void {
@@ -102,6 +115,8 @@ function start(): void {
   const importer = new Importer(store)
   const chips = new Chips(store)
   const subscriptions = new Subscriptions(store)
+  const sponsors = new Sponsors(store)
+  let backup = ''
   const updates = setupUpdates(() => window)
 
   const handlers: Handlers = {
@@ -144,6 +159,38 @@ function start(): void {
     'subscriptions.remove': (nrs) => subscriptions.remove(nrs),
     'subscriptions.nextNumber': (competitionNr, categoryNr) => subscriptions.nextNumber(competitionNr, categoryNr),
     'subscriptions.export': exportFile,
+    'sponsors.list': () => sponsors.list(),
+    'sponsors.save': (input) => sponsors.save(input),
+    'sponsors.remove': (nrs) => sponsors.remove(nrs),
+    'contributions.list': (competitionNr) => sponsors.contributions(competitionNr),
+    'contributions.add': (input) => sponsors.addContributions(input),
+    'contributions.remove': (nrs) => sponsors.removeContributions(nrs),
+    'contributions.setSeries': (nr, series) => sponsors.setSeries(nr, series),
+    'contributions.print': (request) => {
+      const { filename, pages } = sponsors.premiums(request)
+      return saveAs(filename, 'pdf', async (path) => writeFile(path, await printPdf(premiumHtml(pages), false)))
+    },
+    'backup.save': () => {
+      const now = new Date()
+      const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+      return saveAs(`DRP back-up ${date}`, 'drp', (path) => saveBackup(store, path))
+    },
+    'backup.pick': async () => {
+      const { filePaths } = await dialog.showOpenDialog(window!, {
+        title: 'Back-up kiezen',
+        properties: ['openFile'],
+        filters: [{ name: fileKinds.drp, extensions: ['drp'] }]
+      })
+      if (!filePaths[0]) return null
+      const preview = { ...inspectBackup(filePaths[0]), filename: basename(filePaths[0]), date: statSync(filePaths[0]).mtime.toISOString() }
+      backup = filePaths[0]
+      return preview
+    },
+    'backup.restore': () => {
+      if (!backup) throw new UserError('Kies eerst een back-up.')
+      restoreBackup(store, backup, join(app.getPath('userData'), 'back-ups'))
+      backup = ''
+    },
     'app.info': () => ({ version: app.getVersion(), dbVersion: schemaVersion, dataFolder: app.getPath('userData') }),
     'app.openDataFolder': async () => void (await shell.openPath(app.getPath('userData'))),
     'app.showLastExport': () => {

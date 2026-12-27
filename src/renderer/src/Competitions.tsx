@@ -12,11 +12,16 @@ function today(): string {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
 }
 
-function count(n: number): string {
-  return n === 0 ? 'Nog geen inschrijvingen' : n === 1 ? '1 inschrijving' : `${n} inschrijvingen`
+export type CompetitionPage = 'subscriptions' | 'contributions'
+
+function counts(c: Competition): string {
+  const parts = []
+  if (c.subscriptions) parts.push(c.subscriptions === 1 ? '1 inschrijving' : `${c.subscriptions} inschrijvingen`)
+  if (c.sponsors) parts.push(c.sponsors === 1 ? '1 sponsor' : `${c.sponsors} sponsoren`)
+  return parts.join(', ') || 'Nog geen inschrijvingen'
 }
 
-export function Competitions({ onOpen }: { onOpen: (competition: Competition) => void }) {
+export function Competitions({ onOpen }: { onOpen: (competition: Competition, page: CompetitionPage) => void }) {
   const { items, error, setError, reload } = useList(() => window.drp.call('competitions.list'))
   const [editing, setEditing] = useState<Competition | 'new' | null>(null)
   const [removing, setRemoving] = useState<Competition | null>(null)
@@ -50,11 +55,12 @@ export function Competitions({ onOpen }: { onOpen: (competition: Competition) =>
                   {month.format(date).replace('.', '')}
                 </time>
                 <div className="main">
-                  <strong><button className="link" onClick={() => onOpen(c)}>{c.name}</button></strong>
+                  <strong><button className="link" onClick={() => onOpen(c, 'subscriptions')}>{c.name}</button></strong>
                   <span>{full.format(date)}</span>
                 </div>
-                <span className="meta">{count(c.subscriptions)}</span>
-                <button onClick={() => onOpen(c)} aria-label={`Inschrijvingen van ${c.name}`}>Inschrijvingen</button>
+                <span className="meta">{counts(c)}</span>
+                <button onClick={() => onOpen(c, 'subscriptions')} aria-label={`Inschrijvingen van ${c.name}`}>Inschrijvingen</button>
+                <button onClick={() => onOpen(c, 'contributions')} aria-label={`Premies van ${c.name}`}>Premies</button>
                 <div className="actions">
                   <button className="icon" aria-label={`${c.name} omhoog`} title="Omhoog" disabled={i === 0} onClick={() => move(c.nr, 'up')}><ArrowUp /></button>
                   <button className="icon" aria-label={`${c.name} omlaag`} title="Omlaag" disabled={i === items.length - 1} onClick={() => move(c.nr, 'down')}><ArrowDown /></button>
@@ -101,7 +107,7 @@ function Editor({ item, onClose, onSaved }: { item: Competition | null; onClose:
     >
       <Field label="Titel"><input value={name} maxLength={100} autoFocus onChange={(e) => setName(e.target.value)} /></Field>
       <Field label="Datum"><input type="date" value={eventdate} onChange={(e) => setDate(e.target.value)} /></Field>
-      <Field label="Maximum aantal sponsoren" hint="Per categorie en per premieserie. Gebruik 0 voor geen maximum.">
+      <Field label="Maximum aantal sponsoren" hint="Per categorie en per premieserie. Gebruik 0 voor geen maximum. Bij een lager maximum vallen de laatst gewijzigde sponsoren uit de series die te vol zijn.">
         <input type="number" min="0" step="1" value={limit} onChange={(e) => setLimit(e.target.value)} />
       </Field>
     </FormDialog>

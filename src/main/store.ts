@@ -1,3 +1,4 @@
+import { renameSync, rmSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import type { Category, CategoryInput, Competition, CompetitionInput } from '../shared/types'
 import { migrate } from './schema'
@@ -23,13 +24,30 @@ function isDate(value: string): boolean {
 }
 
 export class Store {
-  readonly db: DatabaseSync
+  db: DatabaseSync
 
-  constructor(path: string) {
-    this.db = new DatabaseSync(path)
-    this.db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL')
-    migrate(this.db)
-    this.db.function('fold', { deterministic: true }, (text) => fold(String(text ?? '')))
+  constructor(private path: string) {
+    this.db = this.open()
+  }
+
+  private open(): DatabaseSync {
+    const db = new DatabaseSync(this.path)
+    db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL')
+    migrate(db)
+    db.function('fold', { deterministic: true }, (text) => fold(String(text ?? '')))
+    return db
+  }
+
+  /** Vervangt het databasebestand door een vooraf gecontroleerd bestand op dezelfde schijf. */
+  replaceFile(source: string): void {
+    this.db.close()
+    try {
+      // Resten van de oude database mogen niet bij het nieuwe bestand terechtkomen.
+      for (const end of ['-wal', '-shm']) rmSync(this.path + end, { force: true })
+      renameSync(source, this.path)
+    } finally {
+      this.db = this.open()
+    }
   }
 
   close(): void {
@@ -52,7 +70,8 @@ export class Store {
     return this.db
       .prepare(
         `SELECT nr, name, eventdate, ordering, contribution_limit AS contributionLimit,
-          (SELECT COUNT(*) FROM subscription s WHERE s.competition_nr = c.nr) AS subscriptions
+          (SELECT COUNT(*) FROM subscription s WHERE s.competition_nr = c.nr) AS subscriptions,
+          (SELECT COUNT(DISTINCT sponsor_nr) FROM contribution b WHERE b.competition_nr = c.nr) AS sponsors
          FROM competition c ORDER BY ordering, nr`
       )
       .all() as unknown as Competition[]
@@ -66,13 +85,17 @@ export class Store {
       throw new UserError('Het maximum aantal sponsoren moet 0 of hoger zijn.')
     }
     if (input.nr !== undefined) {
-      const { changes } = this.db
-        .prepare(
-          `UPDATE competition SET name = ?, eventdate = ?, contribution_limit = ?, modified = datetime('now') WHERE nr = ?`
-        )
-        .run(name, input.eventdate, input.contributionLimit, input.nr)
-      if (!changes) throw new UserError('Deze wedstrijd bestaat niet meer.')
-      return input.nr
+      const nr = input.nr
+      return this.transaction(() => {
+        const { changes } = this.db
+          .prepare(
+            `UPDATE competition SET name = ?, eventdate = ?, contribution_limit = ?, modified = datetime('now') WHERE nr = ?`
+          )
+          .run(name, input.eventdate, input.contributionLimit, nr)
+        if (!changes) throw new UserError('Deze wedstrijd bestaat niet meer.')
+        if (input.contributionLimit) this.trimSeries(nr, input.contributionLimit)
+        return nr
+      })
     }
     const { lastInsertRowid } = this.db
       .prepare(
@@ -81,6 +104,24 @@ export class Store {
       )
       .run(name, input.eventdate, input.contributionLimit)
     return Number(lastInsertRowid)
+  }
+
+  /** Haalt series met te veel sponsoren terug tot het maximum. Wie er het langst in staat, blijft staan. */
+  private trimSeries(competitionNr: number, max: number): void {
+    const used = new Map<string, number>()
+    const update = this.db.prepare('UPDATE contribution SET params = ? WHERE nr = ?')
+    for (const row of this.db
+      .prepare('SELECT nr, category_nr, params FROM contribution WHERE competition_nr = ? ORDER BY modified, nr')
+      .all(competitionNr)) {
+      const series = (JSON.parse(String(row.params)) as { series?: number[] }).series ?? []
+      const kept = series.filter((serie) => {
+        const key = `${row.category_nr}/${serie}`
+        const count = (used.get(key) ?? 0) + 1
+        used.set(key, count)
+        return count <= max
+      })
+      if (kept.length < series.length) update.run(JSON.stringify({ series: kept }), row.nr)
+    }
   }
 
   removeCompetition(nr: number): void {

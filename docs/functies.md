@@ -8,7 +8,7 @@ Dit is de lijst waaraan de nieuwe app moet voldoen. `[x]` is klaar in de nieuwe 
 - [x] Categorie maken, bewerken en verwijderen (titel, alias met alleen a-z, 0-9 en streepjes)
 - [x] Nieuw: melding bij een dubbele combinatie van titel en alias
 - [ ] Wedstrijden sorteren op kolom (de deelnemerslijst kan dit al)
-- [ ] Sponsoren boven een verlaagd maximum uit de premieseries halen (stap 3)
+- [x] Sponsoren boven een verlaagd maximum uit de premieseries halen (stap 3)
 
 ## Deelnemers (stap 2)
 - [x] Overzicht met één zoekveld voor naam, woonplaats, bondslidnummer, licentienummer, UCI-ID, UCI-code, barcode en transponder (`%` als wildcard)
@@ -39,14 +39,14 @@ Dit is de lijst waaraan de nieuwe app moet voldoen. `[x]` is klaar in de nieuwe 
 - [x] Formaten: CSV, Excel en PDF
 
 ## Sponsoren (stap 3)
-- [ ] Sponsor maken, bewerken en verwijderen (bedrijf, locatie, slogan, bedrag, contactpersoon)
-- [ ] Bijdragen per wedstrijd en categorie; alle sponsoren in één keer toevoegen
-- [ ] Premieseries per bijdrage, met het maximum van de wedstrijd
-- [ ] Premielijst als PDF: per categorie en serie een pagina, sponsoren op bedrag; `\n` als regeleinde
+- [x] Sponsor maken, bewerken en verwijderen (bedrijf, locatie, slogan, bedrag, contactpersoon)
+- [x] Bijdragen per wedstrijd en categorie; alle sponsoren in één keer toevoegen
+- [x] Premieseries per bijdrage, met het maximum van de wedstrijd
+- [x] Premielijst als PDF: per categorie en serie een pagina, sponsoren op bedrag; `\n` als regeleinde
 
 ## Algemeen
 - [x] Versie- en databaseversie tonen, updates controleren
-- [ ] Back-up en herstel (stap 3, nieuw)
+- [x] Back-up en herstel (stap 3, nieuw)
 
 ## Fouten in 2.2.1 die niet mee overgaan
 - `install.sql` mist een backtick bij `idx_uciid`, waardoor een nieuwe installatie mislukt.

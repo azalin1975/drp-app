@@ -1,6 +1,7 @@
 import writeExcelFile from 'write-excel-file/node'
 import { customColumns, mylapsColumns, type ExportRequest } from '../shared/types'
 import { writeCsv } from './csv'
+import type { PremiumPage } from './sponsors'
 import { makeAlias, type Store, UserError } from './store'
 
 interface Row {
@@ -152,6 +153,20 @@ export async function toExcel(sheet: Sheet): Promise<Buffer> {
 }
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+
+/** De premielijst. Een regeleinde of een getypte \\n wordt een nieuwe regel, net als in DRP 2. */
+export function premiumHtml(pages: PremiumPage[]): string {
+  const text = (value: string) => escape(value).replace(/\\n|\r?\n/g, '<br>')
+  const page = (p: PremiumPage) =>
+    `<table><colgroup><col style="width:60mm"><col></colgroup><thead><tr><th colspan="2">${escape(p.category)} - Premie serie ${p.series}</th></tr></thead><tbody>${p.sponsors
+      .map((s) => `<tr><td>${text(s.name)}</td><td>${text(s.slogan)}</td></tr>`).join('')}</tbody></table>`
+  return `<!doctype html><html lang="nl"><meta charset="utf-8"><title>Premielijst</title><style>
+    body{margin:0;font:bold 12pt/1.45 Arial,sans-serif;-webkit-print-color-adjust:exact}
+    table{width:100%;border-collapse:collapse;table-layout:fixed}table+table{break-before:page}
+    th{font-size:18pt;text-align:left;color:#fff;background:#505050;padding:2mm 3mm;overflow-wrap:anywhere}
+    td{vertical-align:top;padding:1.6mm 3mm;overflow-wrap:anywhere}
+    tr{break-inside:avoid}tbody tr:nth-child(even){background:#dcdcdc}</style>${pages.map(page).join('')}</html>`
+}
 
 export function toHtml(sheet: Sheet): string {
   const total = sheet.widths.reduce((a, b) => a + b, 0)

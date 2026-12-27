@@ -128,3 +128,15 @@ summary { font-weight: 600; }
 .lines { white-space: pre; }
 .compact .main { padding: 8px 0; }
 .dedication small { display: block; font-size: 14px; color: var(--muted); }
+dialog.wide { width: min(680px, 92vw); }
+.grid.two { grid-template-columns: repeat(2, 1fr); }
+h3 { margin: 4px 0 -4px; font-size: 15px; font-weight: 600; }
+textarea { font: inherit; color: inherit; padding: 8px 10px; border: 1px solid var(--control); border-radius: 5px; background: var(--surface); resize: vertical; user-select: text; }
+fieldset { margin: 0; padding: 0; border: 0; }
+legend { padding: 0; font-weight: 600; }
+th.right, td.right { text-align: right; padding-right: 24px; }
+th.series { width: 45%; }
+td.series input { width: 100%; }
+[aria-invalid='true'] { border-color: var(--danger); }
+.invalid { margin-top: 4px; color: var(--danger); }
+.usage { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 14px; }

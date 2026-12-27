@@ -1,7 +1,7 @@
 {
   "name": "drp-app",
   "productName": "DRP",
-  "version": "3.0.0-alpha.2",
+  "version": "3.0.0-alpha.3",
   "description": "Deelnemer & Sponsor Registratie Programma voor Windows 11",
   "author": "Alex van Niel",
   "private": true,

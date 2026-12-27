@@ -72,13 +72,14 @@ interface DialogProps {
   title: string
   submit: string
   danger?: boolean
+  wide?: boolean
   onSubmit: () => Promise<void>
   onClose: () => void
   children: ReactNode
 }
 
 /** Blijft bij een fout open, zodat ingevulde gegevens niet verloren gaan. */
-export function FormDialog({ title, submit, danger, onSubmit, onClose, children }: DialogProps) {
+export function FormDialog({ title, submit, danger, wide, onSubmit, onClose, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -97,7 +98,7 @@ export function FormDialog({ title, submit, danger, onSubmit, onClose, children 
     }
   }
   return (
-    <dialog ref={ref} onCancel={(e) => { e.preventDefault(); onClose() }} aria-labelledby="dialog-title">
+    <dialog ref={ref} className={wide ? 'wide' : undefined} onCancel={(e) => { e.preventDefault(); onClose() }} aria-labelledby="dialog-title">
       <form onSubmit={send} noValidate>
         <h2 id="dialog-title">{title}</h2>
         {children}

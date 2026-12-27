@@ -5,6 +5,7 @@ export interface Competition {
   ordering: number
   contributionLimit: number
   subscriptions: number
+  sponsors: number
 }
 export interface CompetitionInput {
   nr?: number
@@ -151,6 +152,51 @@ export const customColumns = [
   'voornaam', 'tussenvoegsel', 'achternaam', 'woonplaats', 'vereniging', 'transponders'
 ]
 
+export interface SponsorInput {
+  nr?: number
+  name: string
+  location: string
+  slogan: string
+  cents: number
+  firstname: string
+  middlename: string
+  lastname: string
+  address: string
+  zipcode: string
+  city: string
+  phone: string
+}
+export interface Sponsor extends SponsorInput {
+  nr: number
+}
+export interface Contribution {
+  nr: number
+  categoryNr: number
+  sponsorNr: number
+  sponsorName: string
+  cents: number
+  series: number[]
+}
+export interface ContributionAdd {
+  competitionNr: number
+  categoryNr?: number
+  sponsorNr?: number
+}
+export interface PremiumRequest {
+  competitionNr: number
+  categoryNr?: number
+  contributionNrs?: number[]
+  series?: number[]
+}
+
+export interface BackupPreview {
+  filename: string
+  date: string
+  competitions: number
+  participants: number
+  sponsors: number
+}
+
 export interface AppInfo {
   version: string
   dbVersion: number
@@ -198,6 +244,17 @@ export interface Actions {
   'subscriptions.remove': (nrs: number[]) => void
   'subscriptions.nextNumber': (competitionNr: number, categoryNr: number) => number
   'subscriptions.export': (request: ExportRequest) => Promise<string | null>
+  'sponsors.list': () => Sponsor[]
+  'sponsors.save': (input: SponsorInput) => number
+  'sponsors.remove': (nrs: number[]) => void
+  'contributions.list': (competitionNr: number) => Contribution[]
+  'contributions.add': (input: ContributionAdd) => number
+  'contributions.remove': (nrs: number[]) => void
+  'contributions.setSeries': (nr: number, series: number[]) => void
+  'contributions.print': (request: PremiumRequest) => Promise<string | null>
+  'backup.save': () => Promise<string | null>
+  'backup.pick': () => Promise<BackupPreview | null>
+  'backup.restore': () => void
   'app.info': () => AppInfo
   'app.openDataFolder': () => Promise<void>
   'app.showLastExport': () => void

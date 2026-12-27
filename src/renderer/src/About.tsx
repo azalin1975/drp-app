@@ -1,7 +1,7 @@
-import { FolderOpen } from 'lucide-react'
+import { Download, FolderOpen, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { AppInfo, UpdateState } from '../../shared/types'
-import { Page } from './ui'
+import type { AppInfo, BackupPreview, UpdateState } from '../../shared/types'
+import { ErrorBar, errorText, FormDialog, Notice, Page } from './ui'
 
 export function updateText(s: UpdateState): string {
   switch (s.status) {
@@ -19,8 +19,22 @@ export function updateText(s: UpdateState): string {
 export function About({ update }: { update: UpdateState }) {
   const [info, setInfo] = useState<AppInfo | null>(null)
   useEffect(() => void window.drp.call('app.info').then(setInfo), [])
+  const [backup, setBackup] = useState<BackupPreview | null>(null)
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  async function attempt(work: () => Promise<void>) {
+    setNotice('')
+    setError('')
+    try {
+      await work()
+    } catch (e) {
+      setError(errorText(e))
+    }
+  }
   return (
     <Page title="Over DRP">
+      <ErrorBar text={error} />
+      <Notice text={notice} />
       <p className="dedication">
         Opgedragen aan Willem van Niel
         <small>Overleden op 4 april 2023</small>
@@ -41,6 +55,17 @@ export function About({ update }: { update: UpdateState }) {
         </div>
         <div>
           <div className="main">
+            <strong>Back-up</strong>
+            <span>Bewaar alle gegevens in één bestand, bijvoorbeeld op een usb-stick, of zet ze terug.</span>
+          </div>
+          <button onClick={() => attempt(async () => setBackup(await window.drp.call('backup.pick')))}><Upload />Terugzetten</button>
+          <button onClick={() => attempt(async () => {
+            const path = await window.drp.call('backup.save')
+            if (path) setNotice(`Back-up opgeslagen als ${path}`)
+          })}><Download />Back-up maken</button>
+        </div>
+        <div>
+          <div className="main">
             <strong>Gegevens op deze pc</strong>
             <span>{info?.dataFolder}</span>
           </div>
@@ -54,6 +79,17 @@ export function About({ update }: { update: UpdateState }) {
           </div>
         </div>
       </div>
+      {backup && (
+        <FormDialog title="Back-up terugzetten?" submit="Terugzetten" danger onClose={() => setBackup(null)}
+          onSubmit={async () => {
+            await window.drp.call('backup.restore')
+            setNotice('De back-up is teruggezet. De vorige gegevens staan nog in de map back-ups.')
+          }}>
+          <p>{backup.filename} van {new Date(backup.date).toLocaleString('nl-NL', { dateStyle: 'long', timeStyle: 'short' })}.</p>
+          <p>Hierin staan {backup.competitions} wedstrijden, {backup.participants} deelnemers en {backup.sponsors} sponsoren.</p>
+          <p>Alle gegevens die nu in DRP staan, worden vervangen. DRP bewaart er eerst een kopie van.</p>
+        </FormDialog>
+      )}
     </Page>
   )
 }

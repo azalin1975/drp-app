@@ -4,22 +4,24 @@ import type { Competition, UpdateState } from '../../shared/types'
 import { About } from './About'
 import { Categories } from './Categories'
 import { ChipsPage } from './Chips'
-import { Competitions } from './Competitions'
+import { type CompetitionPage, Competitions } from './Competitions'
+import { Contributions } from './Contributions'
 import { Participants } from './Participants'
+import { Sponsors } from './Sponsors'
 import { Subscriptions } from './Subscriptions'
 
-type View = 'competitions' | 'categories' | 'participants' | 'chips' | 'about'
-const nav: { view?: View; label: string; icon: typeof Flag }[] = [
+type View = 'competitions' | 'categories' | 'participants' | 'chips' | 'sponsors' | 'about'
+const nav: { view: View; label: string; icon: typeof Flag }[] = [
   { view: 'competitions', label: 'Wedstrijden', icon: Flag },
   { view: 'categories', label: 'Categorieën', icon: Tags },
   { view: 'participants', label: 'Deelnemers', icon: Bike },
   { view: 'chips', label: 'Transponders', icon: Radio },
-  { label: 'Sponsoren', icon: Handshake }
+  { view: 'sponsors', label: 'Sponsoren', icon: Handshake }
 ]
 
 export function App() {
   const [view, setView] = useState<View>('competitions')
-  const [competition, setCompetition] = useState<Competition | null>(null)
+  const [competition, setCompetition] = useState<{ item: Competition; page: CompetitionPage } | null>(null)
   const [update, setUpdate] = useState<UpdateState>({ status: 'idle' })
   useEffect(() => {
     const stop = window.drp.onUpdate(setUpdate)
@@ -36,10 +38,9 @@ export function App() {
       <div className="titlebar">DRP</div>
       <nav aria-label="Hoofdmenu">
         {nav.map(({ view: target, label, icon: Icon }) => (
-          <button key={label} disabled={!target} aria-current={target === view ? 'page' : undefined} onClick={() => target && open(target)}>
+          <button key={target} aria-current={target === view ? 'page' : undefined} onClick={() => open(target)}>
             <Icon />
             {label}
-            {!target && <small>volgt</small>}
           </button>
         ))}
         <button className="last" aria-current={view === 'about' ? 'page' : undefined} onClick={() => open('about')}>
@@ -49,11 +50,13 @@ export function App() {
         </button>
       </nav>
       <main>
-        {view === 'competitions' && !competition && <Competitions onOpen={setCompetition} />}
-        {competition && <Subscriptions competition={competition} onBack={() => setCompetition(null)} />}
+        {view === 'competitions' && !competition && <Competitions onOpen={(item, page) => setCompetition({ item, page })} />}
+        {competition?.page === 'subscriptions' && <Subscriptions competition={competition.item} onBack={() => setCompetition(null)} />}
+        {competition?.page === 'contributions' && <Contributions competition={competition.item} onBack={() => setCompetition(null)} />}
         {view === 'categories' && <Categories />}
         {view === 'participants' && <Participants />}
         {view === 'chips' && <ChipsPage />}
+        {view === 'sponsors' && <Sponsors />}
         {view === 'about' && <About update={update} />}
       </main>
     </div>
