@@ -6,6 +6,7 @@ import { Categories } from './Categories'
 import { ChipsPage } from './Chips'
 import { type CompetitionPage, Competitions } from './Competitions'
 import { Contributions } from './Contributions'
+import { HelpButton } from './help'
 import { Participants } from './Participants'
 import { Sponsors } from './Sponsors'
 import { Subscriptions } from './Subscriptions'
@@ -35,7 +36,7 @@ export function App() {
   const waiting = update.status === 'available' || update.status === 'downloaded'
   return (
     <div className="app">
-      <div className="titlebar">DRP</div>
+      <div className="titlebar">DRP<HelpButton topic="start" /></div>
       <nav aria-label="Hoofdmenu">
         {nav.map(({ view: target, label, icon: Icon }) => (
           <button key={target} aria-current={target === view ? 'page' : undefined} onClick={() => open(target)}>

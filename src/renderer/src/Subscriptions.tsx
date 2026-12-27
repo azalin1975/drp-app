@@ -4,6 +4,7 @@ import {
   type Category, type Competition, customColumns, type ExportFormat, type ExportLayout, mylapsColumns, type Participant, type ParticipantRow, type Subscription
 } from '../../shared/types'
 import { ChipPanel } from './ChipPanel'
+import { HelpButton } from './help'
 import { ParticipantEditor } from './ParticipantEditor'
 import { Empty, ErrorBar, errorText, Field, FormDialog, fullName, Notice, Page, toNumber, useDelayed } from './ui'
 
@@ -73,6 +74,7 @@ export function Subscriptions({ competition, onBack }: { competition: Competitio
   return (
     <Page
       title={competition.name}
+      help="subscriptions"
       wide
       back={{ label: 'Wedstrijden', onClick: onBack }}
       action={
@@ -144,7 +146,7 @@ export function Subscriptions({ competition, onBack }: { competition: Competitio
         />
       </div>
       {dialog === 'remove' && (
-        <FormDialog title={checked.size === 1 ? 'Inschrijving verwijderen?' : `${checked.size} inschrijvingen verwijderen?`} submit="Verwijderen" danger onClose={() => setDialog(null)}
+        <FormDialog title={checked.size === 1 ? 'Inschrijving verwijderen?' : `${checked.size} inschrijvingen verwijderen?`} help="subscriptionsRemove" submit="Verwijderen" danger onClose={() => setDialog(null)}
           onSubmit={async () => {
             await window.drp.call('subscriptions.remove', [...checked])
             setChecked(new Set())
@@ -233,7 +235,7 @@ function Enrol({ competition, categories, editing, selected, initialCategory, on
 
   return (
     <aside className="enrol" aria-label={editing ? 'Inschrijving bewerken' : 'Deelnemer inschrijven'}>
-      <h2>{editing ? 'Inschrijving bewerken' : 'Deelnemer inschrijven'}</h2>
+      <h2>{editing ? 'Inschrijving bewerken' : 'Deelnemer inschrijven'}<HelpButton topic="enrol" /></h2>
       {!selected && (
         <>
           <form onSubmit={enter}>
@@ -302,7 +304,7 @@ function ExportDialog({ competition, category, checked, onClose, onDone }: { com
   const [off, setOff] = useState<Set<string>>(new Set())
   const columns = layout === 'simple' ? [] : layout === 'custom' ? customColumns : mylapsColumns
   return (
-    <FormDialog title="Inschrijvingen exporteren" submit="Exporteren" onClose={onClose}
+    <FormDialog title="Inschrijvingen exporteren" help="export" submit="Exporteren" onClose={onClose}
       onSubmit={async () => {
         const path = await window.drp.call('subscriptions.export', {
           competitionNr: competition.nr,

@@ -1,5 +1,6 @@
 import { ArrowLeft } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { HelpButton, type HelpTopic } from './help'
 
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -24,18 +25,19 @@ export function useList<T>(load: () => Promise<T[]>) {
 
 interface PageProps {
   title: string
+  help: HelpTopic
   back?: { label: string; onClick: () => void }
   action?: ReactNode
   wide?: boolean
   children: ReactNode
 }
 
-export function Page({ title, back, action, wide, children }: PageProps) {
+export function Page({ title, help, back, action, wide, children }: PageProps) {
   return (
     <section className={wide ? 'page wide' : 'page'}>
       {back && <button type="button" className="back" onClick={back.onClick}><ArrowLeft />{back.label}</button>}
       <header>
-        <h1>{title}</h1>
+        <div className="heading"><h1>{title}</h1><HelpButton topic={help} /></div>
         {action && <div className="toolbar">{action}</div>}
       </header>
       {children}
@@ -70,6 +72,7 @@ export function Empty({ title, text }: { title: string; text: string }) {
 
 interface DialogProps {
   title: string
+  help: HelpTopic
   submit: string
   danger?: boolean
   wide?: boolean
@@ -79,7 +82,7 @@ interface DialogProps {
 }
 
 /** Blijft bij een fout open, zodat ingevulde gegevens niet verloren gaan. */
-export function FormDialog({ title, submit, danger, wide, onSubmit, onClose, children }: DialogProps) {
+export function FormDialog({ title, help, submit, danger, wide, onSubmit, onClose, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -107,6 +110,8 @@ export function FormDialog({ title, submit, danger, wide, onSubmit, onClose, chi
           <button type="button" onClick={onClose} autoFocus={danger}>Annuleren</button>
           <button className={danger ? 'danger' : 'primary'} disabled={busy}>{submit}</button>
         </footer>
+        {/* Als laatste, zodat het venster met de cursor in het eerste invulveld opent. */}
+        <HelpButton topic={help} />
       </form>
     </dialog>
   )

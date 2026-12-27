@@ -2,6 +2,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { License, Lookups, Participant } from '../../shared/types'
 import { ChipPanel } from './ChipPanel'
+import { HelpButton } from './help'
 import { Combo, ErrorBar, errorText, Field, FormDialog, fullName, Notice, Page, toNumber } from './ui'
 
 const blank = { nr: '', firstname: '', middlename: '', lastname: '', city: '', ucicode: '', uciId: '', district: '', department: '' }
@@ -60,11 +61,12 @@ export function ParticipantEditor({ nr, backLabel, onClose }: Props) {
 
   // Pas tonen na het laden, anders kan een snelle wijziging worden overschreven.
   if (nr !== undefined && !saved) {
-    return <Page title="Deelnemer" back={{ label: backLabel, onClick: () => onClose() }}><ErrorBar text={error} /></Page>
+    return <Page title="Deelnemer" help="participant" back={{ label: backLabel, onClick: () => onClose() }}><ErrorBar text={error} /></Page>
   }
   return (
     <Page
       title={saved ? fullName(saved) : 'Nieuwe deelnemer'}
+      help="participant"
       back={{ label: backLabel, onClick: () => onClose(current) }}
       action={
         <>
@@ -92,7 +94,7 @@ export function ParticipantEditor({ nr, backLabel, onClose }: Props) {
           <ChipPanel participant={saved} onChange={refresh} />
           <section className="panel">
             <header>
-              <h2>Licenties</h2>
+              <h2>Licenties<HelpButton topic="licenses" /></h2>
               <button type="button" onClick={() => setLicense({ year: new Date().getFullYear(), barcode: NaN, nr: NaN, description: '' })}><Plus />Toevoegen</button>
             </header>
             {!saved.licenses.length && !saved.basicLicenses.length && <p className="meta">Geen licenties.</p>}
@@ -110,7 +112,7 @@ export function ParticipantEditor({ nr, backLabel, onClose }: Props) {
             </ul>
           </section>
           <section className="panel">
-            <h2>Verenigingen</h2>
+            <header><h2>Verenigingen<HelpButton topic="clubs" /></h2></header>
             {!saved.clubs.length && <p className="meta">Geen lid van een vereniging.</p>}
             <ul className="compact">
               {saved.clubs.map((c) => (
@@ -129,7 +131,7 @@ export function ParticipantEditor({ nr, backLabel, onClose }: Props) {
       )}
       {license && saved && <LicenseDialog nr={saved.nr} license={license} descriptions={lookups.descriptions} onClose={() => setLicense(null)} onSaved={refresh} />}
       {removing && saved && (
-        <FormDialog title={`${fullName(saved)} verwijderen?`} submit="Verwijderen" danger onClose={() => setRemoving(false)}
+        <FormDialog title={`${fullName(saved)} verwijderen?`} help="participantRemove" submit="Verwijderen" danger onClose={() => setRemoving(false)}
           onSubmit={async () => { await window.drp.call('participants.remove', saved.nr); onClose() }}>
           <p>Alle inschrijvingen, licenties en transponders van deze deelnemer worden ook verwijderd. Huurtransponders komen weer vrij. Dit kun je niet ongedaan maken.</p>
         </FormDialog>
@@ -144,7 +146,7 @@ function LicenseDialog({ nr, license, descriptions, onClose, onSaved }: { nr: nu
   const [basic, setBasic] = useState(license.nr === undefined)
   const [form, setForm] = useState({ nr: show(license.nr), year: show(license.year), barcode: show(license.barcode), description: license.description ?? '' })
   return (
-    <FormDialog title={isNew ? 'Licentie toevoegen' : 'Licentie bewerken'} submit="Opslaan" onClose={onClose}
+    <FormDialog title={isNew ? 'Licentie toevoegen' : 'Licentie bewerken'} help="license" submit="Opslaan" onClose={onClose}
       onSubmit={async () => {
         const common = { year: toNumber(form.year), barcode: toNumber(form.barcode) }
         const next: License = basic ? common : { ...common, nr: toNumber(form.nr), description: form.description }

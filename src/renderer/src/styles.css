@@ -140,3 +140,23 @@ td.series input { width: 100%; }
 [aria-invalid='true'] { border-color: var(--danger); }
 .invalid { margin-top: 4px; color: var(--danger); }
 .usage { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 14px; }
+
+button.help { width: 28px; min-height: 28px; border-radius: 50%; color: var(--accent); -webkit-app-region: no-drag; }
+.titlebar .help { margin-left: 6px; }
+.heading { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.panel h2, .enrol h2, .settings strong { display: flex; align-items: center; gap: 4px; }
+dialog form > h2 { padding-right: 32px; }
+dialog form > .help { position: absolute; top: 22px; right: 18px; }
+.help-dialog[open] { display: flex; flex-direction: column; }
+.help-dialog > h2 { padding: 22px 24px 14px; }
+.help-dialog > footer { margin: 0; padding: 14px 24px; border-top: 1px solid var(--line); }
+.help-text { overflow-y: auto; padding: 0 24px 20px; display: flex; flex-direction: column; gap: 12px; line-height: 1.55; user-select: text; }
+.help-text:focus-visible { outline: none; }
+.help-text h3 { margin: 8px 0 -4px; }
+.help-text ul, .help-text ol { margin: 0; padding-left: 22px; }
+.help-text li + li { margin-top: 5px; }
+.help-text dl { margin: 0; border-top: 1px solid var(--line); }
+.help-text dl > div { display: grid; grid-template-columns: 170px 1fr; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.help-text dt { font-weight: 600; }
+.help-text dd { margin: 0; }
+.help-text .tip { padding: 10px 12px; border-radius: 5px; background: var(--base); }

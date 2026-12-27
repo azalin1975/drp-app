@@ -7,6 +7,14 @@ De app, de documentatie en de commits zijn in het Nederlands. Zie [README.md](RE
 Deze repo is openbaar. Zet er nooit deelnemerslijsten, databases, wachtwoorden of iets uit `archive/` in. Dat geldt ook
 voor schermafbeeldingen: gebruik alleen verzonnen gegevens.
 
+## Uitleg in de app
+
+Elk scherm, elk venster en elk onderdeel heeft een vraagteken met uitleg. Alle teksten staan in `src/renderer/src/help.tsx`.
+
+- Een nieuwe `Page` of `FormDialog` heeft altijd een `help`-onderwerp nodig. Zet bij een los onderdeel een `HelpButton`.
+- Verandert er iets in een scherm, werk dan in dezelfde wijziging de uitleg bij.
+- `test/app.e2e.mjs` opent en sluit elke uitleg. Een tekst die nergens te openen is, laat de test mislukken.
+
 ## Handleiding
 
 De handleiding bouwt voort op "DRP-handleiding compleet.doc" van Wim van Niel. Houd de opzet en toon aan: korte,

@@ -46,6 +46,7 @@ export function Contributions({ competition, onBack }: { competition: Competitio
   return (
     <Page
       title={`Premies ${competition.name}`}
+      help="contributions"
       wide
       back={{ label: 'Wedstrijden', onClick: onBack }}
       action={
@@ -113,7 +114,7 @@ export function Contributions({ competition, onBack }: { competition: Competitio
           }} />
       )}
       {dialog === 'remove' && (
-        <FormDialog title={checked.size === 1 ? 'Sponsor uit de premies halen?' : `${checked.size} sponsoren uit de premies halen?`} submit="Verwijderen" danger onClose={() => setDialog(null)}
+        <FormDialog title={checked.size === 1 ? 'Sponsor uit de premies halen?' : `${checked.size} sponsoren uit de premies halen?`} help="contributionsRemove" submit="Verwijderen" danger onClose={() => setDialog(null)}
           onSubmit={async () => {
             await window.drp.call('contributions.remove', [...checked])
             setChecked(new Set())
@@ -160,7 +161,7 @@ function AddDialog({ competition, category, sponsors, onClose, onNew, onDone }: 
   const [sponsor, setSponsor] = useState(0)
   const [everywhere, setEverywhere] = useState(false)
   return (
-    <FormDialog title="Sponsor toevoegen" submit="Toevoegen" onClose={onClose}
+    <FormDialog title="Sponsor toevoegen" help="contributionAdd" submit="Toevoegen" onClose={onClose}
       onSubmit={async () => onDone(await window.drp.call('contributions.add', { competitionNr: competition.nr, categoryNr: everywhere ? undefined : category.nr, sponsorNr: sponsor || undefined }))}>
       <Field label="Sponsor">
         <select value={sponsor} autoFocus onChange={(e) => setSponsor(Number(e.target.value))}>
@@ -185,7 +186,7 @@ function PrintDialog({ competition, category, items, checked, onClose, onDone }:
   const inScope = items.filter((c) => scope === 'all' || (scope === 'category' ? c.categoryNr === category.nr : checked.has(c.nr)))
   const series = [...new Set(inScope.flatMap((c) => c.series))].sort((a, b) => a - b)
   return (
-    <FormDialog title="Premielijst maken" submit="Opslaan als PDF" onClose={onClose}
+    <FormDialog title="Premielijst maken" help="premiums" submit="Opslaan als PDF" onClose={onClose}
       onSubmit={async () => {
         const path = await window.drp.call('contributions.print', {
           competitionNr: competition.nr,

@@ -10,6 +10,7 @@ export function Categories() {
   return (
     <Page
       title="Categorieën"
+      help="categories"
       action={<button className="primary" onClick={() => setEditing('new')}><Plus />Nieuwe categorie</button>}
     >
       <ErrorBar text={error} />
@@ -37,6 +38,7 @@ export function Categories() {
       {removing && (
         <FormDialog
           title={`${removing.name} verwijderen?`}
+          help="categoryRemove"
           submit="Verwijderen"
           danger
           onClose={() => setRemoving(null)}
@@ -58,6 +60,7 @@ function Editor({ item, onClose, onSaved }: { item: Category | null; onClose: ()
   return (
     <FormDialog
       title={item ? 'Categorie bewerken' : 'Nieuwe categorie'}
+      help="category"
       submit="Opslaan"
       onClose={onClose}
       onSubmit={async () => {

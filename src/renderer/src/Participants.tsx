@@ -50,6 +50,7 @@ export function Participants() {
   return (
     <Page
       title="Deelnemers"
+      help="participants"
       wide
       action={
         <>
@@ -121,6 +122,7 @@ export function Participants() {
       {preview && (
         <FormDialog
           title="Deelnemers importeren"
+          help="import"
           submit="Importeren"
           onClose={() => setPreview(null)}
           onSubmit={async () => {

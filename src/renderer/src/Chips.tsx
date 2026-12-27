@@ -28,6 +28,7 @@ export function ChipsPage() {
   return (
     <Page
       title="Transponders"
+      help="chips"
       action={
         <>
           <button disabled={!rentedOut} onClick={() => setConfirm('release')}><Undo2 />Alle huur vrijgeven</button>
@@ -73,6 +74,7 @@ export function ChipsPage() {
       {confirm && (
         <FormDialog
           title={confirm === 'release' ? 'Alle huurtransponders vrijgeven?' : confirm === 'dummies' ? "Alle dummy's verwijderen?" : `${confirm.code} verwijderen?`}
+          help={confirm === 'release' ? 'chipsRelease' : confirm === 'dummies' ? 'chipsDummies' : 'chipRemove'}
           submit={confirm === 'release' ? 'Vrijgeven' : 'Verwijderen'}
           danger
           onClose={() => setConfirm(null)}
