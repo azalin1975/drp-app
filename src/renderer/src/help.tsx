@@ -218,11 +218,11 @@ const topics = {
         <p>Met de camera van je laptop of een losse webcam lees je de streepjescode van een licentie. Een aparte barcodescanner is dan niet nodig, maar die kun je ook gewoon blijven gebruiken.</p>
         <ol>
           <li>Houd de licentie voor de camera, met de hele streepjescode in beeld.</li>
-          <li>Houd de pas stil. DRP leest de code vanzelf en sluit dit venster.</li>
+          <li>DRP leest de code vanzelf en sluit dit venster. De pas mag een beetje bewegen, scheef staan of ondersteboven zijn.</li>
         </ol>
         <h3>De code wordt niet gelezen</h3>
         <ul>
-          <li>Is het beeld wazig, houd de pas dan wat verder van de camera. Veel webcams zien dichtbij niet scherp.</li>
+          <li>Houd de pas zo dat de streepjescode ongeveer het witte kader vult. Is het beeld dan erg wazig, ga dan iets verder van de camera.</li>
           <li>Zorg voor genoeg licht en kantel de pas iets als hij glimt.</li>
           <li>Zijn er meer camera's, dan kies je onder het beeld een andere. DRP onthoudt je keuze.</li>
         </ul>
