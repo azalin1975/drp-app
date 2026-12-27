@@ -1,8 +1,10 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { isLicenseBarcode, memberNumber } from '../../shared/barcode'
 import type { License, Lookups, Participant } from '../../shared/types'
 import { ChipPanel } from './ChipPanel'
 import { HelpButton } from './help'
+import { ScanButton } from './Scanner'
 import { Combo, ErrorBar, errorText, Field, FormDialog, fullName, Notice, Page, toNumber } from './ui'
 
 const blank = { nr: '', firstname: '', middlename: '', lastname: '', city: '', ucicode: '', uciId: '', district: '', department: '' }
@@ -57,6 +59,12 @@ export function ParticipantEditor({ nr, backLabel, onClose }: Props) {
       await load(next, true)
       setNotice('De deelnemer is opgeslagen.')
     })
+  function scanned(code: string) {
+    const result = memberNumber(code)
+    setNotice('')
+    setError('error' in result ? result.error : '')
+    setForm({ ...form, nr: 'nr' in result ? String(result.nr) : '' })
+  }
   const text = (key: keyof Form) => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) })
 
   // Pas tonen na het laden, anders kan een snelle wijziging worden overschreven.
@@ -77,11 +85,19 @@ export function ParticipantEditor({ nr, backLabel, onClose }: Props) {
     >
       <ErrorBar text={error} />
       <Notice text={notice} />
-      <form id="participant" className="grid" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
+      <form id="participant" className="grid" noValidate onSubmit={(e) => {
+        e.preventDefault()
+        // Een barcodescanner typt de hele streepjescode in het vak en geeft Enter. Dan eerst het nummer eruit halen.
+        if (isLicenseBarcode(form.nr)) scanned(form.nr)
+        else void save()
+      }}>
         <Field label="Voornaam"><input {...text('firstname')} maxLength={50} autoFocus={!nr} /></Field>
         <Field label="Tussenvoegsel"><input {...text('middlename')} maxLength={25} /></Field>
         <Field label="Achternaam"><input {...text('lastname')} maxLength={200} /></Field>
-        <Field label="Bondslidnummer"><input {...text('nr')} inputMode="numeric" /></Field>
+        <div className="with-scan">
+          <Field label="Bondslidnummer"><input {...text('nr')} inputMode="numeric" /></Field>
+          {!saved && <ScanButton onCode={scanned} />}
+        </div>
         <Field label="UCI-code"><input {...text('ucicode')} maxLength={50} /></Field>
         <Field label="UCI-ID"><input {...text('uciId')} inputMode="numeric" /></Field>
         <Field label="Woonplaats"><input {...text('city')} maxLength={50} /></Field>

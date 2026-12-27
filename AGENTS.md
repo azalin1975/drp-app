@@ -7,6 +7,11 @@ De app, de documentatie en de commits zijn in het Nederlands. Zie [README.md](RE
 Deze repo is openbaar. Zet er nooit deelnemerslijsten, databases, wachtwoorden of iets uit `archive/` in. Dat geldt ook
 voor schermafbeeldingen: gebruik alleen verzonnen gegevens.
 
+## Streepjescodes
+
+`src/shared/barcode.ts` beschrijft wat er op een licentie staat. De camera wordt getest met een nagebootst beeld uit
+`test/camera.mjs`; daarvoor is geen echte camera nodig.
+
 ## Uitleg in de app
 
 Elk scherm, elk venster en elk onderdeel heeft een vraagteken met uitleg. Alle teksten staan in `src/renderer/src/help.tsx`.

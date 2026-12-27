@@ -6,6 +6,7 @@ import {
 import { ChipPanel } from './ChipPanel'
 import { HelpButton } from './help'
 import { ParticipantEditor } from './ParticipantEditor'
+import { ScanButton } from './Scanner'
 import { Empty, ErrorBar, errorText, Field, FormDialog, fullName, Notice, Page, toNumber, useDelayed } from './ui'
 
 const search = (text: string) => window.drp.call('participants.search', { text, sort: 'name', descending: false, offset: 0, limit: 20 })
@@ -202,14 +203,14 @@ function Enrol({ competition, categories, editing, selected, initialCategory, on
     else input.current?.focus()
   }, [selected?.nr])
 
-  // Een barcodescanner typt de code en geeft Enter.
-  async function enter(event: FormEvent) {
-    event.preventDefault()
-    if (!text.trim()) return
+  // Een barcodescanner typt de code en geeft Enter; de camera geeft de code in één keer.
+  async function find(code: string) {
+    if (!code.trim()) return
     try {
-      const { items } = await search(text)
+      const { items } = await search(code)
       setResults(items)
       if (items.length === 1) await choose(items[0].nr)
+      else input.current?.focus()
     } catch (e) {
       setError(errorText(e))
     }
@@ -238,12 +239,13 @@ function Enrol({ competition, categories, editing, selected, initialCategory, on
       <h2>{editing ? 'Inschrijving bewerken' : 'Deelnemer inschrijven'}<HelpButton topic="enrol" /></h2>
       {!selected && (
         <>
-          <form onSubmit={enter}>
+          <form onSubmit={(e) => { e.preventDefault(); void find(text) }}>
             <label className="search">
               <Search />
               <input ref={input} type="search" aria-label="Deelnemer zoeken" placeholder="Zoek of scan een barcode" value={text} onChange={(e) => setText(e.target.value)} />
             </label>
           </form>
+          <ScanButton onCode={(code) => { setText(code); void find(code) }} />
           {results?.length === 0 && <p className="meta">Geen deelnemer gevonden.</p>}
           {!!results?.length && (
             <ul className="results">

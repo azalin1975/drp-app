@@ -30,6 +30,7 @@ Dit is de lijst waaraan de nieuwe app moet voldoen. `[x]` is klaar in de nieuwe 
 
 ## Inschrijvingen (stap 2)
 - [x] Inschrijven per wedstrijd en categorie, met zoeken of barcode scannen
+- [x] Nieuw: barcode scannen met de camera, ook in de deelnemerslijst en voor het bondslidnummer van een nieuwe deelnemer
 - [x] Volgend rugnummer voorstellen en controleren of het vrij is binnen de categorie
 - [x] Een deelnemer kan één keer per categorie worden ingeschreven
 - [x] Extra transponder koppelen en deelnemer bewerken vanuit de inschrijving

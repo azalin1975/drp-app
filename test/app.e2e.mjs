@@ -4,18 +4,20 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { _electron } from 'playwright-core'
+import { cameraArgs, hold } from './camera.mjs'
 
 const shots = process.argv[2]
 const env = { ...process.env, DRP_DATA: mkdtempSync(join(tmpdir(), 'drp-')) }
 const netlog = join(env.DRP_DATA, 'netlog.json')
-const launch = () => _electron.launch({ args: ['.', '--no-sandbox', '--disable-gpu', `--log-net-log=${netlog}`], env })
+const launch = (camera) => _electron.launch({ args: ['.', '--no-sandbox', '--disable-gpu', `--log-net-log=${netlog}`, ...camera], env })
 const closeAndCheckOffline = async () => {
   await app.close()
   // De app mag buiten de updatecontrole niets op het internet opvragen.
   const urls = readFileSync(netlog, 'utf8').match(/"url":"(https?|wss?):[^"]*/g) ?? []
   assert.deepEqual(urls.filter((url) => !url.includes('//127.0.0.1')), [])
 }
-let app = await launch()
+await hold()
+let app = await launch(cameraArgs)
 let page = await app.firstWindow()
 const errors = []
 page.setDefaultTimeout(5000)
@@ -195,6 +197,48 @@ await explain(page.getByRole('dialog'))
 await page.getByRole('dialog').getByRole('button', { name: 'Verwijderen' }).click()
 await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 3)
 
+// Scannen met de camera: bij het inschrijven, in de deelnemerslijst en voor een nieuw bondslidnummer
+const camera = page.getByRole('dialog', { name: 'Streepjescode scannen' })
+async function scanWithCamera(code) {
+  await hold(code)
+  await button('Scannen met camera').click()
+  await camera.waitFor({ state: 'detached' })
+}
+await button('Scannen met camera').click()
+await page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0)
+await shot('scannen')
+await explain(camera)
+await page.keyboard.press('Escape')
+await camera.waitFor({ state: 'detached' })
+await scanWithCamera('2026000001005')
+await page.getByRole('complementary').getByText('José de Voorbeeld4').waitFor()
+await page.waitForFunction(() => document.activeElement?.textContent === 'Inschrijven')
+await button('Andere deelnemer kiezen').click()
+await scanWithCamera('2026961234566')
+await page.getByText('Geen deelnemer gevonden').waitFor()
+assert.equal(await scan.inputValue(), '2026961234566')
+await button('Deelnemers').click()
+await scanWithCamera('2026000001005')
+await page.getByText('1–1 van 1').waitFor()
+await button('José de Voorbeeld4').waitFor()
+await shot('scannen-deelnemers')
+await button('Nieuwe deelnemer').click()
+const member = page.getByLabel('Bondslidnummer')
+await scanWithCamera('2026961234566')
+assert.equal(await member.inputValue(), '96123456')
+await shot('scannen-bondslidnummer')
+// Op een wedstrijdlicentie staat een ander nummer; dat mag er niet als bondslidnummer in komen.
+await scanWithCamera('2026012345678')
+await page.getByText('waarschijnlijk een licentienummer').waitFor()
+assert.equal(await member.inputValue(), '')
+// Een losse barcodescanner typt de hele code en geeft Enter.
+await member.fill('2026961234566')
+await member.press('Enter')
+await page.waitForFunction(() => !document.querySelector('[role=alert]'))
+assert.equal(await member.inputValue(), '96123456')
+// Alleen de camera mag; de microfoon blijft dicht.
+assert.equal(await page.evaluate(() => navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 'open', (e) => e.name)), 'NotAllowedError')
+
 // Een dummy toevoegen, zodat beide opruimknoppen op het transponderscherm werken
 await button('Transponders').click()
 await button('Nieuwe transponder').click()
@@ -301,10 +345,19 @@ await page.getByText('Versie 3.').waitFor()
 await shot('over')
 await closeAndCheckOffline()
 
-app = await launch()
+// Zonder camera komt er een duidelijke melding.
+app = await launch(['--use-fake-device-for-media-stream=device-count=0'])
 page = await app.firstWindow()
+page.setDefaultTimeout(5000)
 await page.getByText('Avondronde').waitFor()
 assert.deepEqual(await titles(), ['Veldrit van het Voorbeeld', 'Avondronde'])
+await button('Deelnemers').click()
+await button('Scannen met camera').click()
+await page.getByText('Geen camera gevonden').waitFor()
+await shot('scannen-zonder-camera')
+await button('Opnieuw proberen').click()
+await page.getByText('Geen camera gevonden').waitFor()
+await button('Annuleren').click()
 await closeAndCheckOffline()
 assert.deepEqual(errors, [])
 console.log('ok')
