@@ -19,6 +19,14 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Schermen doorlopen op Windows
+        shell: pwsh
+        run: |
+          mkdir schermen | Out-Null
+          node test/app.e2e.mjs schermen
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: schermen, path: schermen, if-no-files-found: ignore }
       - run: npx electron-builder --win --publish never
       - name: Installeren en de geïnstalleerde app starten
         shell: pwsh

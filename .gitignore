@@ -9,3 +9,4 @@ archive/
 *.xls
 *.xlsx
 .env*
+schermen/

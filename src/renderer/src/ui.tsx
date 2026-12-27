@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
 export function errorText(error: unknown): string {
@@ -21,15 +22,32 @@ export function useList<T>(load: () => Promise<T[]>) {
   return { items, error, setError, reload }
 }
 
-export function Page({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+interface PageProps {
+  title: string
+  back?: { label: string; onClick: () => void }
+  action?: ReactNode
+  wide?: boolean
+  children: ReactNode
+}
+
+export function Page({ title, back, action, wide, children }: PageProps) {
   return (
-    <section className="page">
+    <section className={wide ? 'page wide' : 'page'}>
+      {back && <button type="button" className="back" onClick={back.onClick}><ArrowLeft />{back.label}</button>}
       <header>
         <h1>{title}</h1>
-        {action}
+        {action && <div className="toolbar">{action}</div>}
       </header>
       {children}
     </section>
+  )
+}
+
+export function Notice({ text, children }: { text: string; children?: ReactNode }) {
+  return (
+    <div role="status">
+      {text && <p className="notice">{text}{children}</p>}
+    </div>
   )
 }
 
@@ -100,5 +118,33 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
       {children}
       {hint && <small>{hint}</small>}
     </label>
+  )
+}
+
+/** Geeft de waarde pas door als er even niet getypt is. */
+export function useDelayed<T>(value: T, ms = 150): T {
+  const [delayed, setDelayed] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDelayed(value), ms)
+    return () => clearTimeout(timer)
+  }, [value, ms])
+  return delayed
+}
+
+export function fullName(p: { firstname: string; middlename: string; lastname: string }): string {
+  return [p.firstname, p.middlename, p.lastname].filter(Boolean).join(' ')
+}
+
+export function toNumber(text: string): number {
+  return /^\s*\d+\s*$/.test(text) ? Number(text) : NaN
+}
+
+/** Invoerveld met suggesties waarin je ook een nieuwe waarde kunt typen. */
+export function Combo({ id, options, value, onChange, ...rest }: { id: string; options: string[]; value: string; onChange: (value: string) => void; 'aria-label'?: string; placeholder?: string }) {
+  return (
+    <>
+      <input list={id} value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
+      <datalist id={id}>{options.map((o) => <option key={o} value={o} />)}</datalist>
+    </>
   )
 }

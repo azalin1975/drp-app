@@ -5,11 +5,13 @@ import { migrate } from './schema'
 /** Een fout waarvan de tekst rechtstreeks aan de gebruiker getoond mag worden. */
 export class UserError extends Error {}
 
+/** Kleine letters zonder accenten, zodat zoeken op "jose" ook "José" vindt. */
+export function fold(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+
 export function makeAlias(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
+  return fold(text)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 }
@@ -27,6 +29,7 @@ export class Store {
     this.db = new DatabaseSync(path)
     this.db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL')
     migrate(this.db)
+    this.db.function('fold', { deterministic: true }, (text) => fold(String(text ?? '')))
   }
 
   close(): void {

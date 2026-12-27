@@ -4,7 +4,7 @@ import type { Category } from '../../shared/types'
 import { Empty, ErrorBar, Field, FormDialog, Page, useList } from './ui'
 
 export function Categories() {
-  const { items, error, reload } = useList(() => window.drp.categories.list())
+  const { items, error, reload } = useList(() => window.drp.call('categories.list'))
   const [editing, setEditing] = useState<Category | 'new' | null>(null)
   const [removing, setRemoving] = useState<Category | null>(null)
   return (
@@ -41,7 +41,7 @@ export function Categories() {
           danger
           onClose={() => setRemoving(null)}
           onSubmit={async () => {
-            await window.drp.categories.remove(removing.nr)
+            await window.drp.call('categories.remove', removing.nr)
             await reload()
           }}
         >
@@ -61,7 +61,7 @@ function Editor({ item, onClose, onSaved }: { item: Category | null; onClose: ()
       submit="Opslaan"
       onClose={onClose}
       onSubmit={async () => {
-        await window.drp.categories.save({ nr: item?.nr, name, alias })
+        await window.drp.call('categories.save', { nr: item?.nr, name, alias })
         await onSaved()
       }}
     >

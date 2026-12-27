@@ -16,14 +16,14 @@ function count(n: number): string {
   return n === 0 ? 'Nog geen inschrijvingen' : n === 1 ? '1 inschrijving' : `${n} inschrijvingen`
 }
 
-export function Competitions() {
-  const { items, error, setError, reload } = useList(() => window.drp.competitions.list())
+export function Competitions({ onOpen }: { onOpen: (competition: Competition) => void }) {
+  const { items, error, setError, reload } = useList(() => window.drp.call('competitions.list'))
   const [editing, setEditing] = useState<Competition | 'new' | null>(null)
   const [removing, setRemoving] = useState<Competition | null>(null)
 
   async function move(nr: number, direction: 'up' | 'down') {
     try {
-      await window.drp.competitions.move(nr, direction)
+      await window.drp.call('competitions.move', nr, direction)
       await reload()
     } catch (e) {
       setError(errorText(e))
@@ -50,10 +50,11 @@ export function Competitions() {
                   {month.format(date).replace('.', '')}
                 </time>
                 <div className="main">
-                  <strong>{c.name}</strong>
+                  <strong><button className="link" onClick={() => onOpen(c)}>{c.name}</button></strong>
                   <span>{full.format(date)}</span>
                 </div>
                 <span className="meta">{count(c.subscriptions)}</span>
+                <button onClick={() => onOpen(c)} aria-label={`Inschrijvingen van ${c.name}`}>Inschrijvingen</button>
                 <div className="actions">
                   <button className="icon" aria-label={`${c.name} omhoog`} title="Omhoog" disabled={i === 0} onClick={() => move(c.nr, 'up')}><ArrowUp /></button>
                   <button className="icon" aria-label={`${c.name} omlaag`} title="Omlaag" disabled={i === items.length - 1} onClick={() => move(c.nr, 'down')}><ArrowDown /></button>
@@ -73,7 +74,7 @@ export function Competitions() {
           danger
           onClose={() => setRemoving(null)}
           onSubmit={async () => {
-            await window.drp.competitions.remove(removing.nr)
+            await window.drp.call('competitions.remove', removing.nr)
             await reload()
           }}
         >
@@ -94,7 +95,7 @@ function Editor({ item, onClose, onSaved }: { item: Competition | null; onClose:
       submit="Opslaan"
       onClose={onClose}
       onSubmit={async () => {
-        await window.drp.competitions.save({ nr: item?.nr, name, eventdate, contributionLimit: Number(limit) })
+        await window.drp.call('competitions.save', { nr: item?.nr, name, eventdate, contributionLimit: Number(limit) })
         await onSaved()
       }}
     >
