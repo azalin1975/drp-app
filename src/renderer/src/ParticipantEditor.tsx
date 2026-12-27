@@ -1,6 +1,5 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { isLicenseBarcode, memberNumber } from '../../shared/barcode'
 import type { License, Lookups, Participant } from '../../shared/types'
 import { ChipPanel } from './ChipPanel'
 import { HelpButton } from './help'
@@ -10,19 +9,32 @@ import { Combo, ErrorBar, errorText, Field, FormDialog, fullName, Notice, Page, 
 const blank = { nr: '', firstname: '', middlename: '', lastname: '', city: '', ucicode: '', uciId: '', district: '', department: '' }
 type Form = typeof blank
 
+/** Een licentie bewaart de barcode als getal, en dat is tot vijftien cijfers precies. */
+const isLicenseCode = (code: string) => /^\d{1,15}$/.test(code) && Number(code) > 0
+
+/** Codes van de KNWU beginnen met het jaar. Is dat niet zo, dan geldt de licentie voor dit jaar. */
+function licenseYear(code: string): number {
+  const now = new Date().getFullYear()
+  const year = Number(code.slice(0, 4))
+  return code.length === 13 && year >= 2000 && year <= now + 1 ? year : now
+}
+
 interface Props {
   nr?: number
   backLabel: string
+  /** Een al gescande code voor een nieuwe deelnemer. */
+  code?: string
   /** Krijgt het bondslidnummer als de deelnemer (nog) bestaat. */
   onClose: (nr?: number) => void
 }
 
-export function ParticipantEditor({ nr, backLabel, onClose }: Props) {
+export function ParticipantEditor({ nr, code = '', backLabel, onClose }: Props) {
   const [current, setCurrent] = useState(nr)
   const [saved, setSaved] = useState<Participant | null>(null)
   const [form, setForm] = useState<Form>(blank)
   const [lookups, setLookups] = useState<Lookups>({ districts: [], departments: [], clubs: [], descriptions: [] })
   const [club, setClub] = useState('')
+  const [barcode, setBarcode] = useState(code)
   const [license, setLicense] = useState<License | null>(null)
   const [removing, setRemoving] = useState(false)
   const [error, setError] = useState('')
@@ -54,16 +66,24 @@ export function ParticipantEditor({ nr, backLabel, onClose }: Props) {
   const save = () =>
     run(async () => {
       const uciId = form.uciId.trim() ? toNumber(form.uciId) : null
+      const code = saved ? '' : barcode.trim()
+      if (code && !isLicenseCode(code)) throw new Error('De barcode van de licentie mag alleen uit cijfers bestaan, hooguit vijftien.')
+      // Een barcodescanner typt in het vak dat toevallig gekozen is.
+      if (!saved && /^\d{12,}$/.test(form.nr.trim())) throw new Error('Bij Bondslidnummer staat een streepjescode. Zet die in het vak Barcode van de licentie.')
       const next = await window.drp.call('participants.save', { ...form, originalNr: current, nr: toNumber(form.nr), uciId })
       setCurrent(next)
+      if (code) await window.drp.call('participants.saveLicense', next, { year: licenseYear(code), barcode: Number(code) })
       await load(next, true)
       setNotice('De deelnemer is opgeslagen.')
     })
-  function scanned(code: string) {
-    const result = memberNumber(code)
+  async function scanned(code: string) {
     setNotice('')
-    setError('error' in result ? result.error : '')
-    setForm({ ...form, nr: 'nr' in result ? String(result.nr) : '' })
+    setBarcode(code)
+    if (!isLicenseCode(code)) return setError(`Code ${code} kan niet bij een licentie staan. DRP bewaart daar alleen cijfers, hooguit vijftien.`)
+    await run(async () => {
+      const { items } = await window.drp.call('participants.search', { text: code, sort: 'name', descending: false, offset: 0, limit: 1 })
+      if (items.length) throw new Error(`Code ${code} hoort al bij ${fullName(items[0])}.`)
+    })
   }
   const text = (key: keyof Form) => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) })
 
@@ -85,24 +105,30 @@ export function ParticipantEditor({ nr, backLabel, onClose }: Props) {
     >
       <ErrorBar text={error} />
       <Notice text={notice} />
-      <form id="participant" className="grid" noValidate onSubmit={(e) => {
-        e.preventDefault()
-        // Een barcodescanner typt de hele streepjescode in het vak en geeft Enter. Dan eerst het nummer eruit halen.
-        if (isLicenseBarcode(form.nr)) scanned(form.nr)
-        else void save()
-      }}>
+      <form id="participant" className="grid" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
         <Field label="Voornaam"><input {...text('firstname')} maxLength={50} autoFocus={!nr} /></Field>
         <Field label="Tussenvoegsel"><input {...text('middlename')} maxLength={25} /></Field>
         <Field label="Achternaam"><input {...text('lastname')} maxLength={200} /></Field>
-        <div className="with-scan">
-          <Field label="Bondslidnummer"><input {...text('nr')} inputMode="numeric" /></Field>
-          {!saved && <ScanButton onCode={scanned} />}
-        </div>
+        <Field label="Bondslidnummer"><input {...text('nr')} inputMode="numeric" /></Field>
         <Field label="UCI-code"><input {...text('ucicode')} maxLength={50} /></Field>
         <Field label="UCI-ID"><input {...text('uciId')} inputMode="numeric" /></Field>
         <Field label="Woonplaats"><input {...text('city')} maxLength={50} /></Field>
         <Field label="District"><Combo id="districts" options={lookups.districts} value={form.district} onChange={(district) => setForm({ ...form, district })} /></Field>
         <Field label="Afdeling"><Combo id="departments" options={lookups.departments} value={form.department} onChange={(department) => setForm({ ...form, department })} /></Field>
+        {!saved && (
+          <div className="with-scan whole">
+            <Field label="Barcode van de licentie" hint="Mag leeg blijven. Hiermee vind je de deelnemer later terug door de licentie te scannen.">
+              <input value={barcode} inputMode="numeric" onChange={(e) => setBarcode(e.target.value)}
+                onKeyDown={(e) => {
+                  // Een barcodescanner geeft na de code Enter. Dan nog niet opslaan.
+                  if (e.key !== 'Enter' || !barcode.trim()) return
+                  e.preventDefault()
+                  void scanned(barcode.trim())
+                }} />
+            </Field>
+            <ScanButton onCode={scanned} />
+          </div>
+        )}
       </form>
       {!saved && <p className="meta">Na het opslaan kun je licenties, verenigingen en transponders toevoegen.</p>}
       {saved && (

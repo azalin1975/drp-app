@@ -1,10 +1,18 @@
 import { ScanBarcode } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import type { Hint } from './decode'
 import { HelpButton } from './help'
 import { ErrorBar, errorText, Field } from './ui'
 
 const remembered = 'camera'
+const patience = 1500
+
+const hints: Record<Hint, string> = {
+  '': 'Houd de code groot in beeld. DRP leest hem vanzelf, ook als je een beetje beweegt.',
+  dark: 'Het beeld is donker. Houd de code bij een lamp; het scherm licht nu ook mee.',
+  small: 'DRP ziet een code, maar die is klein. Houd hem dichter bij de camera.'
+}
 
 function cameraError(error: unknown): string {
   switch (error instanceof DOMException ? error.name : '') {
@@ -43,6 +51,7 @@ function ScanDialog({ onCode, onClose }: { onCode: (code: string) => void; onClo
   const [mirrored, setMirrored] = useState(true)
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState('')
+  const [hint, setHint] = useState<Hint>('')
 
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal()
@@ -80,18 +89,26 @@ function ScanDialog({ onCode, onClose }: { onCode: (code: string) => void; onClo
 
       const context = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!
       const read = createReader()
+      let calm = performance.now()
+      let shown: Hint = ''
       while (running) {
         const { videoWidth: width, videoHeight: height } = view
         if (width && height) {
           if (context.canvas.width !== width || context.canvas.height !== height) Object.assign(context.canvas, { width, height })
           context.drawImage(view, 0, 0)
-          const code = await read(context.getImageData(0, 0, width, height))
+          const { code, hint: next } = await read(context.getImageData(0, 0, width, height))
           if (!running) return
           if (code) {
             stop()
             dialog.current?.close()
             done.current(code)
             return
+          }
+          // Een aanwijzing pas na een poosje wisselen, anders flikkert de tekst.
+          if (next === shown) calm = performance.now()
+          else if (performance.now() - calm > patience) {
+            shown = next
+            setHint(next)
           }
         }
         await new Promise((resolve) => setTimeout(resolve, 10))
@@ -103,12 +120,12 @@ function ScanDialog({ onCode, onClose }: { onCode: (code: string) => void; onClo
   }, [camera, attempt])
 
   return (
-    <dialog ref={dialog} className="wide scan-dialog" aria-labelledby={id} onClose={onClose}
+    <dialog ref={dialog} className={hint === 'dark' ? 'wide scan-dialog lamp' : 'wide scan-dialog'} aria-labelledby={id} onClose={onClose}
       onCancel={(e) => e.stopPropagation() /* React geeft Esc anders door aan het venster eronder. */}>
       <h2 id={id}>Streepjescode scannen</h2>
       {error ? <ErrorBar text={error} /> : (
         <>
-          <p>Houd de streepjescode groot in beeld. DRP leest de code vanzelf, ook als je de pas een beetje beweegt.</p>
+          <p role="status">{hints[hint]}</p>
           <div className="viewfinder"><video ref={video} className={mirrored ? 'mirrored' : undefined} muted playsInline aria-label="Beeld van de camera" /></div>
         </>
       )}

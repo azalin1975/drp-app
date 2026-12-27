@@ -19,6 +19,7 @@ export function Subscriptions({ competition, onBack }: { competition: Competitio
   const [editing, setEditing] = useState<Subscription | null>(null)
   const [selected, setSelected] = useState<Participant | null>(null)
   const [person, setPerson] = useState<number | 'new' | null>(null)
+  const [code, setCode] = useState('')
   const [dialog, setDialog] = useState<'export' | 'remove' | null>(null)
   const [notice, setNotice] = useState('')
   const [exported, setExported] = useState(false)
@@ -52,6 +53,7 @@ export function Subscriptions({ competition, onBack }: { competition: Competitio
     return (
       <ParticipantEditor
         nr={person === 'new' ? undefined : person}
+        code={code}
         backLabel={competition.name}
         onClose={(nr) => {
           setPerson(null)
@@ -133,7 +135,7 @@ export function Subscriptions({ competition, onBack }: { competition: Competitio
           editing={editing}
           selected={selected}
           onSelect={select}
-          onEditPerson={setPerson}
+          onEditPerson={(nr, scanned = '') => { setCode(scanned); setPerson(nr) }}
           onCancel={() => { setEditing(null); void select(null) }}
           onSaved={async (categoryNr, text) => {
             setEditing(null)
@@ -171,7 +173,7 @@ interface EnrolProps {
   selected: Participant | null
   initialCategory: number
   onSelect: (nr: number | null) => Promise<void>
-  onEditPerson: (nr: number | 'new') => void
+  onEditPerson: (nr: number | 'new', scanned?: string) => void
   onCancel: () => void
   onSaved: (categoryNr: number, text: string) => Promise<void>
   onChipsChanged: () => Promise<void>
@@ -260,7 +262,7 @@ function Enrol({ competition, categories, editing, selected, initialCategory, on
             </ul>
           )}
           <ErrorBar text={error} />
-          <button type="button" onClick={() => onEditPerson('new')}>Nieuwe deelnemer maken</button>
+          <button type="button" onClick={() => onEditPerson('new', results?.length === 0 && /^\d{8,15}$/.test(text.trim()) ? text.trim() : '')}>Nieuwe deelnemer maken</button>
         </>
       )}
       {selected && (

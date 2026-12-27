@@ -9,20 +9,10 @@ voor schermafbeeldingen: gebruik alleen verzonnen gegevens.
 
 ## Streepjescodes
 
-`src/shared/barcode.ts` beschrijft wat er op een licentie staat. De camera wordt getest met een nagebootst beeld uit
-`test/camera.mjs`; daarvoor is geen echte camera nodig. `test/beelden.ts` tekent bewogen, onscherpe, scheve en donkere
-beelden. Pas je `src/renderer/src/blurred.ts` aan, dan mag er nooit een verkeerde code uitkomen: liever niets dan fout.
-
-## Versleuteling
-
-`src/main/key.ts` maakt en bewaart de sleutel, `src/main/cipher.ts` versleutelt de database en `src/main/backup.ts` de
-back-ups. `test/versleuteling.test.ts` zoekt in de ruwe bestanden naar leesbare gegevens.
-
-- Verander nooit hoe de sleutel wordt afgeleid of hoe het bestand is opgebouwd zonder de oude vorm te blijven lezen. Anders
-  zijn de gegevens en back-ups van gebruikers onleesbaar.
-- Zet de sleutel nooit in logs of foutmeldingen. Alleen de naam van vier tekens mag zichtbaar zijn.
-- Is de sleutel niet op te halen, dan gaat DRP op slot. Maak dan nooit vanzelf een nieuwe sleutel of database.
-- Schrijf persoonsgegevens niet naar tijdelijke bestanden. Moet een leesbaar bestand weg, gebruik dan `wipe`.
+De camera wordt getest met een nagebootst beeld uit `test/camera.mjs`; daarvoor is geen echte camera nodig.
+`test/beelden.ts` tekent bewogen, onscherpe, scheve, donkere en drukke beelden. Pas je `src/renderer/src/blurred.ts` of
+`decode.ts` aan, dan mag er nooit een verkeerde code uitkomen: liever niets dan fout. Ga er niet van uit hoe de code op een
+licentie is opgebouwd; die kan veranderen. Leid er dus ook geen bondslidnummer uit af.
 
 ## Uitleg in de app
 

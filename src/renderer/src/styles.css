@@ -167,6 +167,9 @@ dialog form > .help { position: absolute; top: 22px; right: 18px; }
 .viewfinder { position: relative; display: flex; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 5px; background: #000; }
 .viewfinder video { width: 100%; height: 100%; object-fit: contain; }
 .viewfinder video.mirrored { transform: scaleX(-1); }
+/* Bij weinig licht is het scherm zelf de lamp. */
+.scan-dialog.lamp { color-scheme: light; background: #fff; color: #18211d; }
+.scan-dialog.lamp::backdrop { background: #fff; }
 /* Richtkader; de code wordt ook erbuiten gelezen. */
 .viewfinder::after { content: ''; position: absolute; inset: 28% 18%; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 0 0 100vmax #0004; pointer-events: none; }
 .with-scan { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -175,3 +178,6 @@ dialog form > .help { position: absolute; top: 22px; right: 18px; }
 .key-input { font-family: Consolas, 'Ubuntu Mono', monospace; }
 .locked { display: flex; flex-direction: column; gap: 16px; max-width: 560px; }
 .locked-app main { grid-column: 1 / -1; }
+.grid .whole { grid-column: 1 / -1; }
+.grid .whole input { max-width: 320px; }
+.grid + .meta { margin-top: 16px; }
