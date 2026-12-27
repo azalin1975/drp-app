@@ -32,11 +32,11 @@ const topics = {
           <li>Klik bij de wedstrijd op <b>Inschrijvingen</b> en scan of zoek de deelnemers.</li>
           <li>Klik daarna op <b>Exporteren</b> voor het MyLaps-bestand of een lijst om af te drukken.</li>
           <li>Zijn er sponsoren? Verdeel ze dan bij <b>Premies</b> over de premieseries.</li>
-          <li>Maak na afloop een back-up bij <b>Over DRP</b>.</li>
+          <li>Maak na afloop een back-up bij <b>Over DRP</b>. Bewaar de eerste keer ook de herstelsleutel.</li>
         </ol>
         <h3>Goed om te weten</h3>
         <ul>
-          <li>DRP werkt zonder internet. Alle gegevens staan alleen op deze pc.</li>
+          <li>DRP werkt zonder internet. Alle gegevens staan alleen op deze pc, versleuteld.</li>
           <li>Op elk scherm en in elk venster staat een vraagteken. Klik erop voor uitleg over dat onderdeel.</li>
           <li>Je sluit de uitleg met de knop <b>Sluiten</b> of met Esc. Wat je al had ingevuld, blijft staan.</li>
         </ul>
@@ -628,11 +628,14 @@ const topics = {
           <li>Kies een plaats buiten deze pc, zoals een usb-stick.</li>
         </ol>
         <p>In het bestand staat alles: wedstrijden, categorieën, deelnemers, transponders, inschrijvingen, sponsoren en premies. De datum staat in de naam.</p>
+        <p>Het bestand is versleuteld. Op deze pc opent DRP het vanzelf; je hoeft dus niets te onthouden. Op een andere pc heb je de <b>herstelsleutel</b> nodig. Bewaar die daarom apart.</p>
         <h3>Terugzetten</h3>
         <p>Klik op <b>Terugzetten</b> en kies het bestand. DRP laat eerst zien wat erin staat en vraagt of je het zeker weet. Een back-up vervangt alle gegevens; samenvoegen kan niet.</p>
         <h3>Naar een andere pc</h3>
-        <p>Maak op de ene pc een back-up en zet die op de andere terug. Werk DRP daar eerst bij, want een back-up uit een nieuwere versie werkt niet altijd in een oudere.</p>
-        <p className="tip"><b>Let op:</b> een back-up bevat persoonsgegevens. Bewaar de usb-stick op een veilige plaats.</p>
+        <p>Maak op de ene pc een back-up en zet die op de andere terug. DRP vraagt daar om de herstelsleutel van de eerste pc. Werk DRP daar eerst bij, want een back-up uit een nieuwere versie werkt niet altijd in een oudere.</p>
+        <h3>Oude back-ups</h3>
+        <p>Back-ups van vóór versie 3.0.0-alpha.9 zijn niet versleuteld. Je kunt ze nog gewoon terugzetten, maar iedereen kan ze lezen. Maak een nieuwe back-up en verwijder de oude.</p>
+        <p className="tip"><b>Let op:</b> bestanden die je exporteert, zoals een lijst in Excel of PDF, zijn niet versleuteld.</p>
       </>
     )
   },
@@ -652,15 +655,78 @@ const topics = {
       </>
     )
   },
+  recoveryKey: {
+    title: 'Herstelsleutel',
+    body: (
+      <>
+        <p>DRP versleutelt je gegevens en je back-ups. Elke pc maakt daarvoor zelf een eigen sleutel. Op deze pc gebruikt DRP die vanzelf.</p>
+        <p>De herstelsleutel is diezelfde sleutel, om te bewaren. Je hebt hem nodig als je:</p>
+        <ul>
+          <li>een back-up op een andere pc terugzet;</li>
+          <li>een back-up terugzet nadat deze pc stuk is gegaan of opnieuw is geïnstalleerd;</li>
+          <li>de melding krijgt dat DRP vergrendeld is.</li>
+        </ul>
+        <h3>Bewaren</h3>
+        <ol>
+          <li>Klik op <b>Sleutel tonen</b>.</li>
+          <li>Klik op <b>Opslaan als PDF</b> en druk het vel af. Of schrijf de sleutel over en klik op <b>Ik heb de sleutel opgeschreven</b>.</li>
+          <li>Leg het vel op een andere plaats dan je back-ups.</li>
+        </ol>
+        <p>De vier tekens achter het woord sleutel zijn de naam. Daaraan zie je welke sleutel bij welke back-up hoort. De naam zelf is niet geheim.</p>
+        <p className="tip"><b>Let op:</b> wie een back-up én de herstelsleutel heeft, kan alle persoonsgegevens lezen. Is de sleutel kwijt en de pc stuk, dan kan niemand de back-ups nog openen.</p>
+      </>
+    )
+  },
+  backupKey: {
+    title: 'Back-up van een andere pc',
+    body: (
+      <>
+        <p>Deze back-up is gemaakt met de sleutel van een andere pc, of van deze pc voordat DRP opnieuw werd geïnstalleerd. Vul de herstelsleutel in die daarbij hoort.</p>
+        <h3>Waar vind je die?</h3>
+        <ul>
+          <li>Op het vel dat je hebt afgedrukt of opgeslagen. De naam van de sleutel staat bovenaan.</li>
+          <li>Doet de andere pc het nog? Open daar DRP en klik bij <b>Over DRP</b> op <b>Sleutel tonen</b>.</li>
+        </ul>
+        <p>Na het terugzetten gebruikt deze pc weer zijn eigen sleutel. De herstelsleutel van de andere pc hoef je hier dus maar één keer in te vullen.</p>
+      </>
+    )
+  },
+  locked: {
+    title: 'DRP is vergrendeld',
+    body: (
+      <>
+        <p>Je gegevens zijn versleuteld. De sleutel staat in de beveiligde opslag van Windows of Ubuntu, en die geeft hem nu niet. Dat kan gebeuren als het wachtwoord van de pc door iemand anders is hersteld, of als de gegevensmap van een andere pc komt.</p>
+        <Terms items={[
+          ['Ontgrendelen', 'Vul de herstelsleutel in die je hebt bewaard. DRP opent dan met al je gegevens en onthoudt de sleutel weer.'],
+          ['Opnieuw proberen', 'Vraagt de sleutel nog een keer op. Vraagt Ubuntu om het wachtwoord van de sleutelhanger, vul dat dan in.'],
+          ['Leeg beginnen', 'Alleen als je de herstelsleutel echt niet meer hebt. DRP start dan zonder gegevens.']
+        ]} />
+        <p>Zolang DRP vergrendeld is, verandert er niets aan je gegevens.</p>
+      </>
+    )
+  },
+  startEmpty: {
+    title: 'Leeg beginnen',
+    body: (
+      <>
+        <p>DRP maakt een nieuwe sleutel en begint zonder wedstrijden, deelnemers en sponsoren.</p>
+        <p>De vergrendelde gegevens worden niet verwijderd. Ze staan in de gegevensmap in een bestand dat begint met <i>vergrendeld</i>.</p>
+        <p className="tip"><b>Tip:</b> heb je nog een back-up van vóór versie 3.0.0-alpha.9? Die is niet versleuteld en kun je daarna gewoon terugzetten bij <b>Over DRP</b>.</p>
+      </>
+    )
+  },
   dataFolder: {
     title: 'Gegevens op deze pc',
     body: (
       <>
         <p>In deze map bewaart DRP alle gegevens. Elke wijziging wordt meteen opgeslagen, dus je hoeft bij het afsluiten niets te bewaren.</p>
         <Terms items={[
-          ['drp.sqlite', 'De database met al je gegevens. Bestanden met dezelfde naam en een toevoeging horen erbij.'],
-          ['Map back-ups', 'De kopieën die DRP maakt voordat je een back-up terugzet. Deze map bestaat pas na de eerste keer.']
+          ['drp.sqlite', 'De database met al je gegevens, versleuteld. Bestanden met dezelfde naam en een toevoeging horen erbij.'],
+          ['sleutel.json', 'De sleutel, beveiligd door Windows of Ubuntu. Zonder dit bestand heb je de herstelsleutel nodig.'],
+          ['Map back-ups', 'De kopieën die DRP maakt voordat je een back-up terugzet, ook versleuteld. Deze map bestaat pas na de eerste keer.']
         ]} />
+        <h3>De sleutel staat nog in een bestand</h3>
+        <p>Bij de eerste start is dat normaal. DRP controleert bij de volgende start of de beveiligde opslag van de pc werkt en haalt de leesbare sleutel daarna weg. Blijft de melding staan, dan heeft deze pc geen beveiligde opslag, bijvoorbeeld Ubuntu zonder sleutelhanger. Wie bij je bestanden kan, kan de gegevens dan ook lezen. Je back-ups zijn wel beschermd.</p>
         <p className="tip"><b>Let op:</b> wijzig, verplaats of verwijder hier zelf niets, zeker niet als DRP openstaat. Wil je de gegevens bewaren of meenemen, gebruik dan <b>Back-up maken</b>.</p>
       </>
     )

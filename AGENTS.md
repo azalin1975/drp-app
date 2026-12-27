@@ -13,6 +13,17 @@ voor schermafbeeldingen: gebruik alleen verzonnen gegevens.
 `test/camera.mjs`; daarvoor is geen echte camera nodig. `test/beelden.ts` tekent bewogen, onscherpe, scheve en donkere
 beelden. Pas je `src/renderer/src/blurred.ts` aan, dan mag er nooit een verkeerde code uitkomen: liever niets dan fout.
 
+## Versleuteling
+
+`src/main/key.ts` maakt en bewaart de sleutel, `src/main/cipher.ts` versleutelt de database en `src/main/backup.ts` de
+back-ups. `test/versleuteling.test.ts` zoekt in de ruwe bestanden naar leesbare gegevens.
+
+- Verander nooit hoe de sleutel wordt afgeleid of hoe het bestand is opgebouwd zonder de oude vorm te blijven lezen. Anders
+  zijn de gegevens en back-ups van gebruikers onleesbaar.
+- Zet de sleutel nooit in logs of foutmeldingen. Alleen de naam van vier tekens mag zichtbaar zijn.
+- Is de sleutel niet op te halen, dan gaat DRP op slot. Maak dan nooit vanzelf een nieuwe sleutel of database.
+- Schrijf persoonsgegevens niet naar tijdelijke bestanden. Moet een leesbaar bestand weg, gebruik dan `wipe`.
+
 ## Uitleg in de app
 
 Elk scherm, elk venster en elk onderdeel heeft een vraagteken met uitleg. Alle teksten staan in `src/renderer/src/help.tsx`.

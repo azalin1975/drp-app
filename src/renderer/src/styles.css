@@ -171,3 +171,7 @@ dialog form > .help { position: absolute; top: 22px; right: 18px; }
 .viewfinder::after { content: ''; position: absolute; inset: 28% 18%; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 0 0 100vmax #0004; pointer-events: none; }
 .with-scan { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .with-scan .field { width: 100%; }
+.recovery-key { padding: 14px; border: 1px solid var(--line); border-radius: 5px; font: 600 17px/1.6 Consolas, 'Ubuntu Mono', monospace; text-align: center; user-select: text; }
+.key-input { font-family: Consolas, 'Ubuntu Mono', monospace; }
+.locked { display: flex; flex-direction: column; gap: 16px; max-width: 560px; }
+.locked-app main { grid-column: 1 / -1; }

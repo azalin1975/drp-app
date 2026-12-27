@@ -6,6 +6,13 @@ deelnemers, transponders, inschrijvingen en sponsoren bij wielerwedstrijden.
 DRP werkt zonder internet en zonder server. Elke pc heeft zijn eigen gegevens. Alleen voor het
 controleren en downloaden van updates maakt de app verbinding met GitHub.
 
+## Versleuteling
+
+De database en de back-ups zijn versleuteld met AES-256 (het formaat van SQLCipher 4). Elke installatie maakt bij de eerste
+start een eigen sleutel. Die staat in de beveiligde opslag van Windows of in de sleutelhanger van Ubuntu. Met de
+herstelsleutel uit **Over DRP** open je een back-up op een andere pc. Zonder sleutelhanger staat de sleutel in een bestand
+naast de database; dan zijn alleen de back-ups beschermd. Geëxporteerde lijsten zijn niet versleuteld.
+
 **Status:** in ontwikkeling. Wedstrijden, deelnemers, transponders, inschrijvingen, sponsoren en back-up werken. Zie [docs/functies.md](docs/functies.md).
 
 ## Handleiding

@@ -189,12 +189,28 @@ export interface PremiumRequest {
   series?: number[]
 }
 
+/** `keyId` is de naam van de sleutel die nodig is om de back-up te openen. */
+export interface LockedBackup {
+  filename: string
+  keyId: string
+}
 export interface BackupPreview {
+  encrypted: boolean
   filename: string
   date: string
   competitions: number
   participants: number
   sponsors: number
+}
+
+export interface KeyInfo {
+  /** De gegevens zijn versleuteld met een sleutel die DRP niet heeft. */
+  locked: boolean
+  id: string
+  /** De sleutel staat in de beveiligde opslag van Windows of Ubuntu. */
+  secured: boolean
+  /** De gebruiker heeft de herstelsleutel bewaard. */
+  saved: boolean
 }
 
 export interface AppInfo {
@@ -253,8 +269,16 @@ export interface Actions {
   'contributions.setSeries': (nr: number, series: number[]) => void
   'contributions.print': (request: PremiumRequest) => Promise<string | null>
   'backup.save': () => Promise<string | null>
-  'backup.pick': () => Promise<BackupPreview | null>
+  'backup.pick': () => Promise<BackupPreview | LockedBackup | null>
+  'backup.unlock': (recoveryKey: string) => BackupPreview
   'backup.restore': () => void
+  'key.info': () => KeyInfo
+  'key.show': () => string
+  'key.savePdf': () => Promise<string | null>
+  'key.markSaved': () => void
+  'key.unlock': (recoveryKey: string) => Promise<void>
+  'key.retry': () => Promise<boolean>
+  'key.startEmpty': () => Promise<void>
   'app.info': () => AppInfo
   'app.openDataFolder': () => Promise<void>
   'app.showLastExport': () => void

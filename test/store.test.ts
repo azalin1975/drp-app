@@ -4,7 +4,7 @@ import { makeAlias, Store } from '../src/main/store'
 
 let store: Store
 beforeEach(() => {
-  store = new Store(':memory:')
+  store = new Store(':memory:').open()
 })
 const add = (name: string) => store.saveCompetition({ name, eventdate: '2027-01-10', contributionLimit: 0 })
 const names = () => store.listCompetitions().map((c) => `${c.ordering} ${c.name}`)

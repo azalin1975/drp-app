@@ -1,9 +1,4 @@
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, expect, test } from 'vitest'
-import { inspectBackup, restoreBackup, saveBackup } from '../src/main/backup'
 import { premiumHtml } from '../src/main/export'
 import { Sponsors } from '../src/main/sponsors'
 import { Store } from '../src/main/store'
@@ -13,7 +8,7 @@ const blank = { location: '', slogan: '', firstname: '', middlename: '', lastnam
 let store: Store
 let sponsors: Sponsors
 beforeEach(() => {
-  store = new Store(':memory:')
+  store = new Store(':memory:').open()
   sponsors = new Sponsors(store)
 })
 function race(contributionLimit = 0) {
@@ -92,33 +87,4 @@ test('premielijst: pagina per categorie en serie, hoogste bedrag eerst', () => {
   const some = sponsors.premiums({ competitionNr: r.competitionNr, categoryNr: r.elite, series: [10] })
   expect(some.filename).toBe('premies-ronde-een-10-01-2027-elite')
   expect(some.pages).toHaveLength(1)
-})
-
-test('back-up maken en terugzetten', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'drp-'))
-  const live = new Store(join(folder, 'drp.sqlite'))
-  const add = (name: string) => live.saveCompetition({ name, eventdate: '2027-01-10', contributionLimit: 0 })
-  const names = () => live.listCompetitions().map((c) => c.name)
-  add('Oud')
-  const file = join(folder, 'kopie.drp')
-  saveBackup(live, file)
-  saveBackup(live, file)
-  expect(inspectBackup(file)).toEqual({ competitions: 1, participants: 0, sponsors: 0 })
-  add('Nieuw')
-  const safety = restoreBackup(live, file, join(folder, 'back-ups'))
-  expect(names()).toEqual(['Oud'])
-  add('Daarna')
-  restoreBackup(live, safety, join(folder, 'back-ups'))
-  expect(names()).toEqual(['Oud', 'Nieuw'])
-  expect(readdirSync(join(folder, 'back-ups')).every((f) => f.endsWith('.drp'))).toBe(true)
-
-  const bad = join(folder, 'fout.drp')
-  writeFileSync(bad, 'geen database')
-  expect(() => restoreBackup(live, bad, join(folder, 'back-ups'))).toThrow('geen geldige back-up')
-  const newer = new DatabaseSync(file)
-  newer.exec('PRAGMA user_version = 99')
-  newer.close()
-  expect(() => restoreBackup(live, file, join(folder, 'back-ups'))).toThrow('nieuwere versie')
-  expect(names()).toEqual(['Oud', 'Nieuw'])
-  live.close()
 })

@@ -1,7 +1,7 @@
 {
   "name": "drp-app",
   "productName": "DRP",
-  "version": "3.0.0-alpha.8",
+  "version": "3.0.0-alpha.9",
   "description": "Deelnemer & Sponsor Registratie Programma voor Windows 11 en Ubuntu",
   "homepage": "https://github.com/azalin1975/drp-app",
   "author": "Alex van Niel",
@@ -19,6 +19,7 @@
     "dist:linux": "npm run build && electron-builder --linux --publish never"
   },
   "dependencies": {
+    "better-sqlite3-multiple-ciphers": "^13.2.0",
     "electron-updater": "^6.8.12",
     "write-excel-file": "^4.1.23"
   },

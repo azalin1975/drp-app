@@ -1,12 +1,13 @@
 import { Bike, Flag, Handshake, Info, Radio, Tags } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { Competition, UpdateState } from '../../shared/types'
+import type { Competition, KeyInfo, UpdateState } from '../../shared/types'
 import { About } from './About'
 import { Categories } from './Categories'
 import { ChipsPage } from './Chips'
 import { type CompetitionPage, Competitions } from './Competitions'
 import { Contributions } from './Contributions'
 import { HelpButton } from './help'
+import { Locked } from './Keys'
 import { Participants } from './Participants'
 import { Sponsors } from './Sponsors'
 import { Subscriptions } from './Subscriptions'
@@ -24,6 +25,9 @@ export function App() {
   const [view, setView] = useState<View>('competitions')
   const [competition, setCompetition] = useState<{ item: Competition; page: CompetitionPage } | null>(null)
   const [update, setUpdate] = useState<UpdateState>({ status: 'idle' })
+  const [keyInfo, setKeyInfo] = useState<KeyInfo | null>(null)
+  const loadKey = () => void window.drp.call('key.info').then(setKeyInfo)
+  useEffect(loadKey, [])
   useEffect(() => {
     const stop = window.drp.onUpdate(setUpdate)
     void window.drp.call('updates.state').then(setUpdate)
@@ -34,6 +38,15 @@ export function App() {
     setView(target)
   }
   const waiting = update.status === 'available' || update.status === 'downloaded'
+  if (!keyInfo) return null
+  if (keyInfo.locked) {
+    return (
+      <div className="app locked-app">
+        <div className="titlebar">DRP</div>
+        <main><Locked onOpen={loadKey} /></main>
+      </div>
+    )
+  }
   return (
     <div className="app">
       <div className="titlebar">DRP<HelpButton topic="start" /></div>
@@ -47,7 +60,7 @@ export function App() {
         <button className="last" aria-current={view === 'about' ? 'page' : undefined} onClick={() => open('about')}>
           <Info />
           Over DRP
-          {waiting && <small className="new">update</small>}
+          {waiting ? <small className="new">update</small> : !keyInfo.saved && <small className="new">sleutel</small>}
         </button>
       </nav>
       <main>
@@ -58,7 +71,7 @@ export function App() {
         {view === 'participants' && <Participants />}
         {view === 'chips' && <ChipsPage />}
         {view === 'sponsors' && <Sponsors />}
-        {view === 'about' && <About update={update} />}
+        {view === 'about' && <About update={update} keyInfo={keyInfo} onKeyChange={loadKey} />}
       </main>
     </div>
   )

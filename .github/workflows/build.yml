@@ -50,6 +50,17 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y ./dist/DRP-Setup-*.deb
           DRP_SMOKE=1 timeout 60 xvfb-run -a drp
+      - name: Sleutel in de sleutelhanger van Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y gnome-keyring dbus
+          export XDG_CURRENT_DESKTOP=GNOME DRP_SMOKE=1 DRP_DATA=$(mktemp -d)
+          dbus-run-session -- bash -e <<'EOF'
+          echo -n test | gnome-keyring-daemon --unlock --components=secrets
+          # De tweede keer haalt DRP de sleutel uit de sleutelhanger en verdwijnt de leesbare kopie.
+          for i in 1 2 3; do timeout 60 xvfb-run -a drp; done
+          jq -e 'has("sealed") and (has("key") | not)' "$DRP_DATA/sleutel.json" > /dev/null
+          EOF
       - uses: actions/upload-artifact@v7
         with:
           name: DRP-Setup-${{ matrix.naam }}

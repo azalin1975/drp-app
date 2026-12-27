@@ -1,6 +1,6 @@
 // Start de gebouwde app en loopt de basisschermen door. Gebruik: xvfb-run node test/app.e2e.mjs [map voor schermafbeeldingen]
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { _electron } from 'playwright-core'
@@ -16,6 +16,17 @@ const closeAndCheckOffline = async () => {
   const urls = readFileSync(netlog, 'utf8').match(/"url":"(https?|wss?):[^"]*/g) ?? []
   assert.deepEqual(urls.filter((url) => !url.includes('//127.0.0.1')), [])
 }
+/** Zoekt in de ruwe bestanden naar namen, zoals iemand met een hex-editor zou doen. */
+function assertUnreadable(...paths) {
+  const files = paths.flatMap((path) => statSync(path).isDirectory() ? readdirSync(path, { recursive: true }).map((f) => join(path, f)).filter((f) => statSync(f).isFile()) : [path])
+  for (const file of files) {
+    const bytes = readFileSync(file)
+    for (const text of ['Voorbeeld', 'PROEFDORP', 'Proefdorp', 'SQLite format 3']) {
+      for (const encoding of ['utf8', 'utf16le']) assert.ok(!bytes.includes(Buffer.from(text, encoding)), `${text} is leesbaar in ${file}`)
+    }
+  }
+}
+const dataFiles = () => readdirSync(env.DRP_DATA).filter((f) => /^(drp\.sqlite|back-ups)/.test(f)).map((f) => join(env.DRP_DATA, f))
 hold()
 let app = await launch(cameraArgs)
 let page = await app.firstWindow()
@@ -312,8 +323,21 @@ await button('Annuleren').click()
 await button('Over DRP').click()
 await button('Back-up maken').click()
 await page.getByText('Back-up opgeslagen als').waitFor()
+// Bij de eerste back-up komt de herstelsleutel vanzelf in beeld.
+const keyDialog = page.getByRole('dialog', { name: /^Herstelsleutel/ })
+await page.waitForFunction(() => document.querySelector('.recovery-key')?.textContent.length === 34)
+const recoveryKey = await page.locator('.recovery-key').textContent()
+await shot('herstelsleutel')
+await explain(keyDialog)
+await button('Opslaan als PDF').click()
+await page.getByText('Herstelsleutel opgeslagen als').waitFor()
+const keyPdf = readdirSync(work).find((f) => f.startsWith('DRP herstelsleutel'))
+assert.equal(readFileSync(join(work, keyPdf)).subarray(0, 2).toString(), '%P')
+if (shots) writeFileSync(join(shots, 'herstelsleutel.pdf'), readFileSync(join(work, keyPdf)))
+await page.getByText('Nodig om je back-ups op een andere pc te openen').waitFor()
 const backup = readdirSync(work).find((f) => f.endsWith('.drp'))
 assert.match(backup, /^DRP back-up \d{4}-\d\d-\d\d\.drp$/)
+assertUnreadable(join(work, backup))
 await app.evaluate(({ dialog }, path) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] }) }, join(work, backup))
 await button('Sponsoren').click()
 await page.getByLabel('Alle sponsoren selecteren').check()
@@ -330,13 +354,11 @@ await page.getByRole('dialog').getByRole('button', { name: 'Terugzetten' }).clic
 await page.getByText('De back-up is teruggezet').waitFor()
 await button('Sponsoren').click()
 await page.getByText('€ 1.250,50').waitFor()
+assertUnreadable(...dataFiles())
 
 await button('Over DRP').click()
 await page.getByText('Opgedragen aan Willem van Niel').waitFor()
 await explain(page.getByRole('main'))
-// Elke geschreven uitleg moet ergens in de app te openen zijn.
-const written = readFileSync(join(import.meta.dirname, '../src/renderer/src/help.tsx'), 'utf8').match(/^    title: .*,$/gm).map((l) => l.slice(12, -2))
-assert.deepEqual(written.filter((title) => !explained.has(title)), [])
 const line = () => page.getByText('Alex van Niel').textContent()
 assert.equal(await line(), `Copyright © ${new Date().getFullYear()} Alex van Niel`)
 // Het jaartal volgt de klok van de pc.
@@ -361,6 +383,71 @@ await shot('scannen-zonder-camera')
 await button('Opnieuw proberen').click()
 await page.getByText('Geen camera gevonden').waitFor()
 await button('Annuleren').click()
+await button('Over DRP').click()
+// Bij deze tweede start is gebleken of dit systeem de sleutel kan bewaren.
+const { secured } = await page.evaluate(() => window.drp.call('key.info'))
+console.log('Sleutel in beveiligde opslag:', secured)
+// Playwright zet de sleutelhanger van Linux uit; die wordt in GitHub Actions apart getest.
+if (process.platform === 'win32') assert.ok(secured)
+await page.getByText(secured ? 'beveiligde opslag van deze pc' : 'nog in een bestand in deze map').waitFor()
 await closeAndCheckOffline()
+const keyFile = join(env.DRP_DATA, 'sleutel.json')
+assert.equal(readFileSync(keyFile, 'utf8').includes(recoveryKey), !secured)
+assertUnreadable(...dataFiles())
+
+// Zonder sleutel gaat DRP op slot, en de herstelsleutel opent de gegevens weer.
+async function lockedStart() {
+  rmSync(keyFile)
+  app = await launch([])
+  page = await app.firstWindow()
+  page.setDefaultTimeout(5000)
+  await page.getByText('DRP is vergrendeld').waitFor()
+}
+await lockedStart()
+await shot('vergrendeld')
+await explain(page.getByRole('main'))
+await button('Opnieuw proberen').click()
+await page.getByText('nog steeds niet op te halen').waitFor()
+await page.getByRole('textbox', { name: 'Herstelsleutel' }).fill(recoveryKey.slice(0, -1))
+await button('Ontgrendelen').click()
+await page.getByText('klopt niet').waitFor()
+await page.getByRole('textbox', { name: 'Herstelsleutel' }).fill(recoveryKey.toLowerCase().replaceAll('-', ' '))
+await button('Ontgrendelen').click()
+await page.getByText('Avondronde').waitFor()
+await closeAndCheckOffline()
+
+// Leeg beginnen geeft een nieuwe sleutel, net als op een andere pc. De back-up vraagt dan om de oude.
+await lockedStart()
+await button('Leeg beginnen').click()
+await explain(page.getByRole('dialog'))
+await page.getByRole('dialog').getByRole('button', { name: 'Leeg beginnen' }).click()
+await page.getByText('Nog geen wedstrijden').waitFor()
+await app.evaluate(({ dialog }, path) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] }) }, join(work, backup))
+await button('Over DRP').click()
+await page.getByText('is nog niet bewaard').waitFor()
+const ownKey = await page.evaluate(() => window.drp.call('key.show'))
+assert.notEqual(ownKey, recoveryKey)
+await button('Terugzetten').click()
+await page.getByRole('textbox', { name: 'Herstelsleutel' }).fill(ownKey)
+await shot('back-up-andere-pc')
+await explain(page.getByRole('dialog'))
+await button('Openen', { exact: true }).click()
+await page.getByText('Voor deze back-up is sleutel').waitFor()
+await page.getByRole('textbox', { name: 'Herstelsleutel' }).fill(recoveryKey)
+await button('Openen', { exact: true }).click()
+await page.getByText('Hierin staan 2 wedstrijden, 12 deelnemers en 2 sponsoren.').waitFor()
+await page.getByRole('dialog').getByRole('button', { name: 'Terugzetten' }).click()
+await page.getByText('De back-up is teruggezet').waitFor()
+await button('Sleutel tonen').click()
+await button('Ik heb de sleutel opgeschreven').click()
+await page.getByText('Nodig om je back-ups op een andere pc te openen').waitFor()
+await button('Wedstrijden').click()
+await page.getByText('Avondronde').waitFor()
+await closeAndCheckOffline()
+assertUnreadable(...dataFiles())
+
+// Elke geschreven uitleg moet ergens in de app te openen zijn.
+const written = readFileSync(join(import.meta.dirname, '../src/renderer/src/help.tsx'), 'utf8').match(/^    title: .*,$/gm).map((l) => l.slice(12, -2))
+assert.deepEqual(written.filter((title) => !explained.has(title)), [])
 assert.deepEqual(errors, [])
 console.log('ok')
