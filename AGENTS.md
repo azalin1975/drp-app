@@ -10,7 +10,8 @@ voor schermafbeeldingen: gebruik alleen verzonnen gegevens.
 ## Streepjescodes
 
 `src/shared/barcode.ts` beschrijft wat er op een licentie staat. De camera wordt getest met een nagebootst beeld uit
-`test/camera.mjs`; daarvoor is geen echte camera nodig.
+`test/camera.mjs`; daarvoor is geen echte camera nodig. `test/beelden.ts` tekent bewogen, onscherpe, scheve en donkere
+beelden. Pas je `src/renderer/src/blurred.ts` aan, dan mag er nooit een verkeerde code uitkomen: liever niets dan fout.
 
 ## Uitleg in de app
 

@@ -63,7 +63,7 @@ function ScanDialog({ onCode, onClose }: { onCode: (code: string) => void; onClo
     }
     async function scan() {
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1920 }, height: { ideal: 1080 }, ...(camera ? { deviceId: { ideal: camera } } : { facingMode: { ideal: 'environment' } }) }
+        video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 }, ...(camera ? { deviceId: { ideal: camera } } : { facingMode: { ideal: 'environment' } }) }
       })
       if (!running) return stop()
       const [track] = stream.getVideoTracks()
@@ -72,31 +72,29 @@ function ScanDialog({ onCode, onClose }: { onCode: (code: string) => void; onClo
       setActive(settings.deviceId ?? '')
       setMirrored(settings.facingMode !== 'environment')
       setCameras((await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'))
-      const { decode } = await import('./decode')
+      const { createReader } = await import('./decode')
       const view = video.current
       if (!running || !view) return
       view.srcObject = stream
       await view.play()
 
       const context = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!
-      let previous = ''
+      const read = createReader()
       while (running) {
         const { videoWidth: width, videoHeight: height } = view
         if (width && height) {
           if (context.canvas.width !== width || context.canvas.height !== height) Object.assign(context.canvas, { width, height })
           context.drawImage(view, 0, 0)
-          const code = await decode(context.getImageData(0, 0, width, height))
+          const code = await read(context.getImageData(0, 0, width, height))
           if (!running) return
-          // Pas na twee gelijke beelden, zodat een half gelezen code nooit wordt ingevuld.
-          if (code && code === previous) {
+          if (code) {
             stop()
             dialog.current?.close()
             done.current(code)
             return
           }
-          previous = code
         }
-        await new Promise((resolve) => setTimeout(resolve, 80))
+        await new Promise((resolve) => setTimeout(resolve, 10))
       }
     }
     setError('')
@@ -110,7 +108,7 @@ function ScanDialog({ onCode, onClose }: { onCode: (code: string) => void; onClo
       <h2 id={id}>Streepjescode scannen</h2>
       {error ? <ErrorBar text={error} /> : (
         <>
-          <p>Houd de streepjescode recht en stil voor de camera. DRP leest de code vanzelf.</p>
+          <p>Houd de streepjescode groot in beeld. DRP leest de code vanzelf, ook als je de pas een beetje beweegt.</p>
           <div className="viewfinder"><video ref={video} className={mirrored ? 'mirrored' : undefined} muted playsInline aria-label="Beeld van de camera" /></div>
         </>
       )}

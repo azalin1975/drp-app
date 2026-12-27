@@ -16,7 +16,7 @@ const closeAndCheckOffline = async () => {
   const urls = readFileSync(netlog, 'utf8').match(/"url":"(https?|wss?):[^"]*/g) ?? []
   assert.deepEqual(urls.filter((url) => !url.includes('//127.0.0.1')), [])
 }
-await hold()
+hold()
 let app = await launch(cameraArgs)
 let page = await app.firstWindow()
 const errors = []
@@ -199,8 +199,8 @@ await page.waitForFunction(() => document.querySelectorAll('tbody tr').length ==
 
 // Scannen met de camera: bij het inschrijven, in de deelnemerslijst en voor een nieuw bondslidnummer
 const camera = page.getByRole('dialog', { name: 'Streepjescode scannen' })
-async function scanWithCamera(code) {
-  await hold(code)
+async function scanWithCamera(code, options) {
+  hold(code, options)
   await button('Scannen met camera').click()
   await camera.waitFor({ state: 'detached' })
 }
@@ -222,6 +222,9 @@ await scanWithCamera('2026000001005')
 await page.getByText('1–1 van 1').waitFor()
 await button('José de Voorbeeld4').waitFor()
 await shot('scannen-deelnemers')
+// Een andere streepjescode dan die van een licentie werkt ook, als het beeld scherp is.
+await scanWithCamera('8712345678906', { sharp: true })
+await page.waitForFunction(() => document.querySelector('[type=search]').value === '8712345678906')
 await button('Nieuwe deelnemer').click()
 const member = page.getByLabel('Bondslidnummer')
 await scanWithCamera('2026961234566')
