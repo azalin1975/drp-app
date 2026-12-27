@@ -25,6 +25,6 @@ De Windows-installatie wordt door GitHub Actions gebouwd. Een tag zoals `v3.0.0`
 
 Deze repo is bedoeld om openbaar te zijn. Zet er nooit deelnemerslijsten, databases, wachtwoorden of de oude broncode in.
 
-Opgedragen aan Willem van Niel.
+Opgedragen aan Willem van Niel, overleden op 4 april 2023.
 
-Copyright (c) 2013–2026 Alex van Niel. Alle rechten voorbehouden.
+© Alex van Niel. Alle rechten voorbehouden.

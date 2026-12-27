@@ -127,3 +127,4 @@ summary { font-weight: 600; }
 .num { white-space: nowrap; }
 .lines { white-space: pre; }
 .compact .main { padding: 8px 0; }
+.dedication small { display: block; font-size: 14px; color: var(--muted); }

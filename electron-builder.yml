@@ -1,6 +1,6 @@
 appId: nl.alexvanniel.drp
 productName: DRP
-copyright: Copyright (c) 2013-2026 Alex van Niel
+copyright: © Alex van Niel
 artifactName: DRP-Setup-${version}.${ext}
 directories: { output: dist, buildResources: build }
 files: [out/**, package.json]

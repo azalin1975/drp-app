@@ -164,7 +164,9 @@ function start(): void {
     }
   })
 
-  // Anders haalt Chromium woordenlijsten op bij Google.
+  // Anders haalt Chromium woordenlijsten op bij Google. Uitzetten alleen is niet genoeg: bij
+  // elke start zoekt Chromium toch de woordenlijst, dus wijst het adres ervan nergens heen.
+  session.defaultSession.setSpellCheckerDictionaryDownloadURL('http://127.0.0.1:9/')
   session.defaultSession.setSpellCheckerEnabled(false)
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
   nativeTheme.on('updated', () => process.platform === 'win32' && window?.setTitleBarOverlay(titleBar()))

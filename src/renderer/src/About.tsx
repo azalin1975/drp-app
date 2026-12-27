@@ -21,7 +21,10 @@ export function About({ update }: { update: UpdateState }) {
   useEffect(() => void window.drp.call('app.info').then(setInfo), [])
   return (
     <Page title="Over DRP">
-      <p className="dedication">Opgedragen aan Willem van Niel</p>
+      <p className="dedication">
+        Opgedragen aan Willem van Niel
+        <small>Overleden op 4 april 2023</small>
+      </p>
       <div className="settings">
         <div>
           <div className="main">
@@ -47,7 +50,7 @@ export function About({ update }: { update: UpdateState }) {
           <div className="main">
             <strong>Deelnemer &amp; Sponsor Registratie Programma</strong>
             <span>Versie {info?.version}, databaseversie {info?.dbVersion}</span>
-            <span>Copyright (c) 2013–{new Date().getFullYear()} Alex van Niel</span>
+            <span>Copyright © {new Date().getFullYear()} Alex van Niel</span>
           </div>
         </div>
       </div>

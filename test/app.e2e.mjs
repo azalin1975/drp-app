@@ -7,7 +7,14 @@ import { _electron } from 'playwright-core'
 
 const shots = process.argv[2]
 const env = { ...process.env, DRP_DATA: mkdtempSync(join(tmpdir(), 'drp-')) }
-const launch = () => _electron.launch({ args: ['.', '--no-sandbox', '--disable-gpu'], env })
+const netlog = join(env.DRP_DATA, 'netlog.json')
+const launch = () => _electron.launch({ args: ['.', '--no-sandbox', '--disable-gpu', `--log-net-log=${netlog}`], env })
+const closeAndCheckOffline = async () => {
+  await app.close()
+  // De app mag buiten de updatecontrole niets op het internet opvragen.
+  const urls = readFileSync(netlog, 'utf8').match(/"url":"(https?|wss?):[^"]*/g) ?? []
+  assert.deepEqual(urls.filter((url) => !url.includes('//127.0.0.1')), [])
+}
 let app = await launch()
 let page = await app.firstWindow()
 const errors = []
@@ -137,14 +144,21 @@ await page.waitForFunction(() => document.querySelectorAll('tbody tr').length ==
 
 await button('Over DRP').click()
 await page.getByText('Opgedragen aan Willem van Niel').waitFor()
+const line = () => page.getByText('Alex van Niel').textContent()
+assert.equal(await line(), `Copyright © ${new Date().getFullYear()} Alex van Niel`)
+// Het jaartal volgt de klok van de pc.
+await page.evaluate(() => { Date.prototype.getFullYear = () => 2031 })
+await button('Categorieën').click()
+await button('Over DRP').click()
+assert.equal(await line(), 'Copyright © 2031 Alex van Niel')
 await page.getByText('databaseversie').waitFor()
 await shot('over')
-await app.close()
+await closeAndCheckOffline()
 
 app = await launch()
 page = await app.firstWindow()
 await page.getByText('Avondronde').waitFor()
 assert.deepEqual(await titles(), ['Veldrit van het Voorbeeld', 'Avondronde'])
-await app.close()
+await closeAndCheckOffline()
 assert.deepEqual(errors, [])
 console.log('ok')
