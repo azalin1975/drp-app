@@ -35,6 +35,7 @@ async function shot(name, { part, mark = [] } = {}) {
 const menu = (name) => page.getByRole('navigation').getByRole('button', { name })
 
 // Wedstrijden
+await menu('Wedstrijden').click()
 await page.getByText('Nog geen wedstrijden').waitFor()
 for (const [name, date, limit] of [['Veldrit van het Voorbeeld', '2027-01-10', '0'], ['Voorjaarscriterium', '2027-04-18', '3'], ['Avondronde Proefdorp', '2027-06-03', '0']]) {
   await button('Nieuwe wedstrijd').click()
@@ -158,6 +159,13 @@ for (const [name, series] of [['Bakkerij Voorbeeld', '1, 2'], ['Café De Proef',
 }
 await page.getByText('Serie 1: 3 van 3').waitFor()
 await shot('premies', { mark: [button('Sponsor toevoegen'), button('Premielijst maken')] })
+
+// Startscherm, als alles is ingevuld
+await menu('Start').click()
+await page.getByText('Direct naar').waitFor()
+await height(690)
+await shot('start', { mark: [menu('Start'), button('Inschrijvingen')] })
+await height(620)
 
 await menu('Over DRP').click()
 await page.getByText('Versie 3.').waitFor()

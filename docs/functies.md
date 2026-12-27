@@ -51,6 +51,7 @@ Dit is de lijst waaraan de nieuwe app moet voldoen. `[x]` is klaar in de nieuwe 
 - [x] Back-up en herstel (stap 3, nieuw)
 - [x] Nieuw: database en back-ups versleuteld, met een eigen sleutel per installatie en een herstelsleutel
 - [x] Nieuw: uitleg achter een vraagteken op elk scherm en in elk venster
+- [x] Nieuw: startscherm met de eerstvolgende wedstrijd en de eerste stappen
 
 ## Fouten in 2.2.1 die niet mee overgaan
 - `install.sql` mist een backtick bij `idx_uciid`, waardoor een nieuwe installatie mislukt.
